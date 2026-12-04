@@ -7,6 +7,8 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `index.ts` — vstup Expo
 - `app.json` — Expo konfigurácia (package `sk.erikharangozo.zvieratka`, plugin expo-notifications)
 - `CLAUDE.md`, `AGENTS.md` — pokyny pre Claude
+- `scripts/web-screenshot.cjs` — Playwright: statický server nad `dist/`, klik na tab, screenshot + FPS (`npm run web:export && npm run web:screenshot`)
+- `public/` — pri web exporte sa sem kopíruje `canvaskit.wasm` (gitignore)
 - `.github/workflows/android-apk.yml` — build APK → release `najnovsia` (ignoruje zmeny len v docs/*.md)
 
 ## src/
@@ -21,10 +23,14 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `logic/speech.ts` — hlášky v bubline
 - `logic/random.ts` — rng (mulberry32), newId
 - `components/PetView.tsx` — SVG zviera v1 + vajíčko
+- `creature/chain.ts` — spike: tvor = reťaz bodov, `stepChain`, FPS meter, limit FPS
+- `spike/SpikeScreen.tsx` — spike: 5 tvorov na Skia plátne, 30 FPS, počítadlo (tab „🦎 Test“)
+- `spike/SpikeHost.tsx` / `.web.tsx` — web najprv načíta CanvasKit (`WithSkiaWeb`)
 - `components/TaskForm.tsx`, `StartTimer.tsx`, `StatsView.tsx` — modály/obrazovky v1
 
 ## tests/
 - `logic.test.ts` — testy logiky v1 (`npm test`)
+- `chain.test.ts` — testy reťaze, FPS metra
 
 ## docs/
 - `PLAN.md` — rozhodnutia + fázy, `STAV.md` — denník, `PROJEKT-INSTRUKCIE.md` — text do claude.ai projektu

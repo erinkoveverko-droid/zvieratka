@@ -26,8 +26,9 @@ import { EggView, PetView } from './src/components/PetView';
 import { TaskForm } from './src/components/TaskForm';
 import { StartTimer } from './src/components/StartTimer';
 import { StatsView } from './src/components/StatsView';
+import SpikeHost from './src/spike/SpikeHost';
 
-type Tab = 'domov' | 'stats';
+type Tab = 'domov' | 'stats' | 'test';
 
 export default function App() {
   return (
@@ -123,14 +124,17 @@ function Main() {
               }
             />
           )
-        ) : (
+        ) : tab === 'stats' ? (
           <StatsView data={data} now={now} />
+        ) : (
+          <SpikeHost />
         )}
       </View>
 
       <SafeAreaView edges={['bottom']} style={s.tabs}>
         <TabButton label="🐾 Domov" active={tab === 'domov'} onPress={() => setTab('domov')} />
         <TabButton label="📊 Štatistiky" active={tab === 'stats'} onPress={() => setTab('stats')} />
+        <TabButton label="🦎 Test" active={tab === 'test'} onPress={() => setTab('test')} />
       </SafeAreaView>
 
       <TaskForm

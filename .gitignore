@@ -5,3 +5,4 @@ android/
 ios/
 *.apk
 npm-debug.*
+public/canvaskit.wasm
