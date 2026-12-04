@@ -2,6 +2,8 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+AUTO: Fáza 7 beží (začaté 2026-12-05 00:38)
+
 ## 5. 12. 2026 — Fáza 6 (smrť, hroby a trofeje)
 AUTO: Fáza 6 hotová → Fáza 7
 - **Hotové:** smrť pred očami (`creature/smrt.ts`): zapotáca sa, prevráti na chrbát (pastelové bruško, skrčené nožičky, krížiky); prstom do jamy vpravo dole → pochovaná. Tab **🏅 Vitrína**: trofeje (vitrážový medailón `render/trofej.ts`, detail so svetelným pásom, Uložiť obrázok → Zdieľať) a cintorín (náhrobky + epitaf podľa povahy).
