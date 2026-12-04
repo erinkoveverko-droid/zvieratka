@@ -1,27 +1,40 @@
-# Pokyny pre Claude (Claude Code aj chat)
+# Zvieratko / Terárium — pokyny pre Claude
 
-Pred prácou si prečítaj `AGENTS.md`, `docs/PLAN.md` a `docs/STAV.md`.
+Erikova osobná Android appka (Expo SDK 58, RN 0.88, TS, Skia): v 2D teráriu (pohľad zhora, vitráž) žijú procedurálne jašterice, každá patrí úlohe. Zdravie = telesná teplota („Studenokrvné“).
 
-Toto je projekt appky **Zvieratko / Terárium** — Erikova osobná anti-prokrastinačná Android appka, kde v 2D teráriu (pohľad zhora, vitrážový štýl) žijú procedurálne generované jašterice. Každá jašterica patrí úlohe a žije z toho, že ju Erik robí. Smer „Studenokrvné“: zdravie = telesná teplota.
+## Kde čo je (nečítaj všetko, len čo treba)
+- `docs/MAPA.md` — mapa súborov repa. **Začni tu, neskenuj repo.**
+- `docs/STAV.md` — čo je hotové (stačí najnovší záznam).
+- `docs/PLAN.md` — rozhodnutia (sekcia 2) + fázy (sekcia 3). **Čítaj len sekciu 2 a sekciu aktuálnej fázy.**
+- `AGENTS.md` — Expo pravidlá.
 
-## Ako pracovať v tomto projekte
-- Každý čet = jedna fáza (alebo jej časť). Erik začne napr. „Fáza 3“.
-- Na začiatku: pripoj GitHub repo `erinkoveverko-droid/zvieratka` (push prístup), prečítaj `docs/PLAN.md` (rozhodnutia + fázy) a `docs/STAV.md` (čo je hotové). Nič, čo je v pláne rozhodnuté, nemeň bez Erikovho súhlasu.
-- Ak plán niečo nerieši alebo je to nejasné, spýtaj sa — nevymýšľaj. Erik často diktuje hlasom: keď je slovo divné alebo veta nedokončená, citovaj ju presne a spýtaj sa.
-- Pracuj naozaj: kód, testy, screenshoty, build. Fáza je hotová až keď platí jej „Hotovo, keď“.
-- Na konci fázy: commit + push do `main` (spustí build APK), zapíš do `docs/STAV.md` čo sa spravilo/rozhodlo/ostalo, a napíš Erikovi stručne čo má vyskúšať na mobile. APK: https://github.com/erinkoveverko-droid/zvieratka/releases/download/najnovsia/zvieratka.apk
+## Postup fázy
+1. Erik napíše napr. „Fáza 3“. Prečítaj MAPA → najnovší STAV → PLAN sekcia 2 + Fáza 3.
+2. Rozhodnuté v pláne nemeň bez Erikovho súhlasu. Nejasné → spýtaj sa. Erik diktuje: divné slovo / nedokončenú vetu citovaj presne a spýtaj sa.
+3. Fáza je hotová až keď platí jej „Hotovo, keď“.
+4. Na konci: testy, commit + push do `main` (build APK), záznam do `STAV.md` (max 6 riadkov), aktualizuj `MAPA.md` ak pribudli súbory, Erikovi stručne čo skúsiť na mobile.
+   APK: https://github.com/erinkoveverko-droid/zvieratka/releases/download/najnovsia/zvieratka.apk
 
-## Technické pravidlá
-- Expo SDK 58, React Native 0.88, TypeScript. Render `@shopify/react-native-skia`. Pravidlá v `AGENTS.md` v repe.
-- V cloude je expo.dev blokované: balíky cez `EXPO_OFFLINE=1 npx expo install …`. GitHub cez `gh api` (REST), nie GraphQL.
-- Logika (zdravie/teplota, notifikácie, generovanie) = čisté funkcie v `src/`, pokryté testami (`npm test`, `TZ=Europe/Bratislava`).
-- Batéria je priorita: max 30 FPS, pri pokoji menej, na pozadí nič. Drahé výpočty raz a kešovať.
-- Vizuálne overovanie: webový export + Playwright screenshoty, pozri si ich pred odovzdaním.
-- Nikdy needituj `android/` ručne (generuje sa).
+## Technika
+- Balíky: `EXPO_OFFLINE=1 npx expo install …` (expo.dev je v cloude blokované). GitHub: `gh api` (REST), nie GraphQL.
+- Logika = čisté funkcie v `src/logic`, `src/creature`, testy `npm test` (`TZ=Europe/Bratislava`), typecheck `npx tsc --noEmit`.
+- Batéria: max 30 FPS, pokoj menej, pozadie nič; drahé výpočty raz a kešovať.
+- Vizuálna kontrola: webový export + Playwright screenshot, pozri si ho pred odovzdaním.
+- `android/` needituj (generuje sa).
+- Skilly: `frontend-design`, `design-critique`, `accessibility-review`, `ux-copy`, `ambicia-s-ai` — len keď ich fáza naozaj potrebuje.
 
-## Skilly
-- `frontend-design` — vizuálny smer a obrazovky; `design-critique` a `accessibility-review` — kontrola hotových obrazoviek; `ux-copy` — texty a hlášky; `ambicia-s-ai` — keď treba ísť hlbšie alebo je zadanie príliš malé.
+## Šetrenie tokenov (povinné)
+- **Nečítaj naslepo.** Najprv `docs/MAPA.md`, potom `grep -n` / `rg` na konkrétne miesto a čítaj len potrebné riadky (`offset`/`limit`). Celé veľké súbory len keď ich meníš.
+- **Nečítaj ten istý súbor dvakrát** v jednej session, ak sa nezmenil. Po Edit/Write ho nečítaj späť.
+- **Výstupy príkazov skracuj:** `| tail -20`, `| grep -E "fail|error"`, `--silent`, `--quiet`. Testy: len súhrn a chyby. Build/npm logy nikdy celé.
+- **Dáta a analýzy cez skript**, nie čítaním do kontextu (skript vypíše len výsledok).
+- **Nikdy nečítaj** `node_modules/`, `package-lock.json`, `dist/`, `android/`, `*.png`, bundle súbory.
+- **Screenshoty:** jeden zložený obrázok (mriežka) namiesto viacerých, menšie rozlíšenie (device_scale_factor 1).
+- **Web/dokumentácia:** WebFetch s konkrétnou otázkou, nie celé stránky; čo už je v `AGENTS.md`/pláne, nehľadaj znova.
+- **Žiadne subagenty** okrem prípadu, keď to Erik výslovne chce.
+- **Odpovede Erikovi krátke:** čo je hotové, čo skúsiť, čo treba rozhodnúť. Žiadne zhrnutia krokov, žiadne opakovanie kódu v texte.
+- **Jedna fáza = jedna session.** Keď je kontext veľký alebo sa mení téma, zapíš stav do `STAV.md` a navrhni Erikovi `/clear` alebo nový čet.
 
-## Štýl komunikácie
-- Po slovensky, priamo, bez vaty. Erik píše bez diakritiky a interpunkcie — odpovedaj normálnou slovenčinou.
+## Komunikácia
+- Po slovensky, priamo, bez vaty. Erik píše bez diakritiky — odpovedaj normálnou slovenčinou.
 - Texty v appke: suchý, pasívne vtipný tón („Bakalárka mi dnes nechutí. Tebe tiež nie, vidím.“).
