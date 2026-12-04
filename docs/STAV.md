@@ -2,6 +2,8 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+AUTO: Fáza 6 beží (začaté 2026-12-05 00:15)
+
 ## 5. 12. 2026 — Fáza 5 (lov cvrčkov)
 AUTO: Fáza 5 hotová → Fáza 6
 - **Hotové:** `creature/cvrcky.ts` (pád zhora, skok pred hrozbou, úkryt pri kameňoch/pod kôrou, cvrlikanie, únava), lov v `behavior.ts` (zbadanie → plíženie po kúskoch → výpad → jazyk → prehltnutie → pod lampu), krádeže podľa žravosti/odvahy, studená < 20 % neloví, `render/cvrcek.ts` + jazyk.
