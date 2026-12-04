@@ -35,7 +35,8 @@
     "web:galeria": "CAKAJ=24/24 node scripts/web-screenshot.cjs \"⚙ Nastavenia>🎨 Galéria jašteríc\" galeria.png gen",
     "web:terarium": "node scripts/terarium-snimky.cjs",
     "web:cyklus": "node scripts/cyklus.cjs",
-    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent && npm run web:cyklus --silent"
+    "web:lov": "node scripts/lov-snimky.cjs",
+    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent && npm run web:cyklus --silent && npm run web:lov --silent"
   },
   "private": true
 }

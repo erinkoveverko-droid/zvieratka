@@ -8,6 +8,7 @@ import { farbaRole, vyfarbi } from '../creature/glass';
 import type { Jasterica } from '../creature/lizard';
 import type { Bod } from '../creature/skeleton';
 import { skloPri } from '../art/palettes';
+import { JAZYK } from '../creature/behavior';
 
 export function skloObrazok(j: Jasterica, teplota: number, vek: number): SkImage | null {
   const { sklo } = j;
@@ -39,7 +40,7 @@ function obrysTela(k: Jasterica['kostra']) {
 
 /** Výraz (Fáza 3): oči 1 = otvorené, 0 = zavreté; zivanie 0–1 = priebeh zívnutia, < 0 = nie.
  *  bezTiena: tieň kreslí volajúci naraz pre všetky jašterice (jeden blur = lacnejšie). */
-export type Vyraz = { oci: number; zivanie: number; bezTiena?: boolean };
+export type Vyraz = { oci: number; zivanie: number; bezTiena?: boolean; /** Fáza 5: vysunutie jazyka 0–1. */ jazyk?: number };
 
 /** Tieň (svetlo zhora zľava): obrys tela, nohy, prsty farbou `tien`. */
 export function kresliTien(c: SkCanvas, k: Jasterica['kostra'], tien: ReturnType<typeof Skia.Paint>) {
@@ -157,6 +158,22 @@ export function kresliJastericu(
     c.drawPath(pu, vypln);
     linka.setStrokeWidth(0.9);
     c.drawPath(pu, linka);
+  }
+
+  // ——— jazyk (Fáza 5): ružový, s lepkavou guľkou na konci ———
+  if (vyraz?.jazyk && vyraz.jazyk > 0.02) {
+    const st0 = k.stavce[0];
+    const tx = -Math.cos(st0.a), ty = -Math.sin(st0.a);
+    const L = vyraz.jazyk * JAZYK;
+    const j = Skia.Paint();
+    j.setAntiAlias(true);
+    j.setStyle(1);
+    j.setStrokeCap(1);
+    j.setStrokeWidth(2.4);
+    j.setColor(Skia.Color('#d9627a'));
+    c.drawLine(st0.x, st0.y, st0.x + tx * L, st0.y + ty * L, j);
+    vypln.setColor(Skia.Color('#e98a9c'));
+    c.drawCircle(st0.x + tx * L, st0.y + ty * L, 2.6, vypln);
   }
 
   // ——— oči: guľaté sklíčka s odleskom (viečko sa zatvára naprieč hlavou) ———

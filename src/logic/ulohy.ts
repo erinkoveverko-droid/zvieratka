@@ -10,6 +10,11 @@ import {
 } from './teplota';
 import type { Rozvrh } from './dennoc';
 
+/** Fáza 5: koľko cvrčkov dostane jašterica za prácu (najviac MAX_CVRCKOV čaká naraz). */
+export const CVRCKY = { podulohaNacas: 2, podulohaNeskoro: 1, sedenie: 1, rozlucka: 2 } as const;
+export const MAX_CVRCKOV = 5;
+const sCvrckami = <T extends { cvrcky?: number }>(j: T, n: number): T => ({ ...j, cvrcky: Math.min(MAX_CVRCKOV, (j.cvrcky ?? 0) + n) });
+
 const loguj = (d: DataV2, e: UdalostV2): DataV2 => ({ ...d, log: [...d.log, e] });
 
 export function noveVajicko(seed: number, now: number) {
@@ -129,7 +134,7 @@ export function hotovo(d: DataV2, ulohaId: string, podId: string | undefined, no
     const n = vyliahni(u, now);
     const nacas = u.termin === undefined || now <= u.termin;
     const y = {
-      ...uprav(x, ulohaId, () => ({ ...n, zacata: n.zacata ?? now, hotovo: now })),
+      ...uprav(x, ulohaId, () => ({ ...n, zacata: n.zacata ?? now, hotovo: now, jasterica: sCvrckami(n.jasterica, CVRCKY.rozlucka) })),
       trofeje: [...x.trofeje, {
         id: newId(), meno: n.jasterica.meno, seed: n.jasterica.seed, uloha: n.nazov, typ: n.typ,
         narodena: n.jasterica.vylahnuta ?? now, odisla: now, hotovychPoduloh: 0,
@@ -144,18 +149,32 @@ export function hotovo(d: DataV2, ulohaId: string, podId: string | undefined, no
     const nacas = p.termin === undefined || now <= p.termin;
     n = {
       ...n,
-      jasterica: zohrej(n.jasterica, nacas ? BONUS_HOTOVO : BONUS_NESKORO, now),
+      jasterica: sCvrckami(zohrej(n.jasterica, nacas ? BONUS_HOTOVO : BONUS_NESKORO, now), nacas ? CVRCKY.podulohaNacas : CVRCKY.podulohaNeskoro),
       podulohy: n.podulohy.map((q) => (q.id === podId ? { ...q, zacata: q.zacata ?? now, hotovo: now } : q)),
     };
     return loguj(uprav(x, ulohaId, () => n), { typ: 'poduloha', at: now, ulohaId, nacas, kategoria: u.kategoria, text: p.co });
   }
   if (!n.sedenie || n.sedenie.hotovo !== undefined) {
     // hotovo bez začatia: počíta sa ako sedenie, ale bez extra tepla za začiatok
-    n = { ...n, sedenie: { od: now, hotovo: now }, jasterica: zohrej(n.jasterica, BONUS_SEDENIE, now) };
+    n = { ...n, sedenie: { od: now, hotovo: now }, jasterica: sCvrckami(zohrej(n.jasterica, BONUS_SEDENIE, now), CVRCKY.sedenie) };
   } else {
-    n = { ...n, sedenie: { ...n.sedenie, hotovo: now }, jasterica: zohrej(n.jasterica, BONUS_SEDENIE, now) };
+    n = { ...n, sedenie: { ...n.sedenie, hotovo: now }, jasterica: sCvrckami(zohrej(n.jasterica, BONUS_SEDENIE, now), CVRCKY.sedenie) };
   }
   return loguj(uprav(x, ulohaId, () => ({ ...n, zacata: n.zacata ?? now })), { typ: 'hotovo', at: now, ulohaId, nacas: true, kategoria: u.kategoria });
+}
+
+/** Fáza 5: jašterica zjedla cvrčka (svojho alebo ukradnutého — majiteľovi ubudne). */
+export function zjedla(d: DataV2, ulohaId: string): DataV2 {
+  const u = d.ulohy.find((v) => v.id === ulohaId);
+  if (!u || !u.jasterica.cvrcky) return d;
+  return uprav(d, ulohaId, (v) => ({ ...v, jasterica: { ...v.jasterica, cvrcky: Math.max(0, (v.jasterica.cvrcky ?? 0) - 1) } }));
+}
+
+/** Fáza 5: hotová jednorazová po rozlúčkovej hostine odišla z terária. */
+export function odisla(d: DataV2, ulohaId: string, now: number): DataV2 {
+  const u = d.ulohy.find((v) => v.id === ulohaId);
+  if (!u || u.jasterica.odisla !== undefined || u.hotovo === undefined) return d;
+  return uprav(d, ulohaId, (v) => ({ ...v, jasterica: { ...v.jasterica, cvrcky: 0, odisla: now } }));
 }
 
 /**

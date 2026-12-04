@@ -10,19 +10,20 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `scripts/moodboard.ts` — generuje `docs/faza1/moodboard.html` z `src/art` (`npm run moodboard`)
 - `scripts/terarium-snimky.cjs` — zložený screenshot terária (deň/studené/noc) + FPS → `docs/faza3/terarium.jpg` (`npm run web:terarium`)
 - `scripts/web-screenshot.cjs` — Playwright: statický server nad `dist/`, kliky `A>B`, screenshot + FPS / čas galérie (`npm run web:screenshot`, `npm run web:galeria`)
-- `scripts/cyklus.cjs` — Playwright: v1 dáta → migrácia → nová úloha → liahnutie → hotovo, kontrola localStorage → `docs/faza4/cyklus.jpg` (`npm run web:cyklus`)
+- `scripts/cyklus.cjs` — Playwright: v1 dáta → migrácia → nová úloha → liahnutie → hotovo → rozlúčkové cvrčky zjedené a odchod, kontrola localStorage → `docs/faza4/cyklus.jpg` (`npm run web:cyklus`)
+- `scripts/lov-snimky.cjs` — Playwright: 🧪 + Cvrček ×6, výrezy fáz lovu (spomalený výpad/jazyk), trvania lovov 5–30 s → `docs/faza5/lov.jpg` (`npm run web:lov`)
 - `public/` — pri web exporte sa sem kopíruje `canvaskit.wasm` (gitignore)
 - `.github/workflows/android-apk.yml` — build APK → release `najnovsia` (ignoruje zmeny len v docs/*.md)
 
 ## src/
-- `model.ts` — dáta v2: Uloha (jednorazová/oblasť + podúlohy), Jasterica (seed, vajíčko/vyliahnutá, teplota, vek), Hrob, Trofej, Pauza, DataV2
+- `model.ts` — dáta v2: Uloha (jednorazová/oblasť + podúlohy), Jasterica (seed, vajíčko/vyliahnutá, teplota, vek, čakajúce cvrčky, odisla), `naRozlucke`, Hrob, Trofej, Pauza, DataV2
 - `types.ts` — v1 typy (len pre migráciu) + kategórie
 - `storage.ts` — `nacitaj` (v2, inak migrácia v1; v1 kľúč sa nemaže, záloha `zvieratka:v1:zaloha`), `uloz`
 - `notifications.ts` — kanál, povolenia, `rescheduleNotifications` (plán z `logic/notifikacie.ts`)
 - `theme.ts` — farby + formátovanie dátumov
 - `logic/health.ts` — v1 zdravie (`healthAt`, `causeOfDeath`), už len pre migráciu
 - `logic/teplota.ts` — teplota = zdravie per jašterica (`teplotaAt`, `vekAt`, `kedyKlesne`, `zapis`, pauzy, °C, príčina smrti)
-- `logic/ulohy.ts` — akcie v2: `tik`, `pridajUlohu`, `zacni`, `hotovo`, `zrus`, podúlohy, `pochovaj`, `napisList`, dovolenka/choroba, `vstalSom`, `uprac`
+- `logic/ulohy.ts` — akcie v2: `tik`, `pridajUlohu`, `zacni`, `hotovo`, `zrus`, podúlohy, `pochovaj`, `napisList`, dovolenka/choroba, `vstalSom`, `uprac`; cvrčky: `CVRCKY`, `zjedla`, `odisla`
 - `logic/migracia.ts` — `migrujV1` (v1 → v2), `jeV2`, `doplnV2`
 - `logic/notifikacie.ts` — plán notifikácií per jašterica na 7 dní, nočný kľud podľa rozvrhu (`mimoNoci`)
 - `logic/hlasky.ts` — čo jašterica hovorí na karte
@@ -30,15 +31,17 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `logic/random.ts` — rng (mulberry32), newId
 - `creature/chain.ts` — spike: reťaz bodov (už nepoužívaná), `makeFpsMeter`, `shouldDraw`
 - `creature/motion.ts` — pohyb tela: `makeRig`, `makeTelo`, `krokTela` (chrbtica, nohy IK + kroky), `napozuj` → kostra na kreslenie
-- `creature/behavior.ts` — správanie v teráriu: `makeSvet`, `makeZviera` (voliteľne na mieste), `miestoVajicka`, `krokTerarium`, `tempo`, `cielFps`, `miestoNaSpanie`
+- `creature/behavior.ts` — správanie v teráriu: `makeSvet`, `makeZviera` (voliteľne na mieste), `miestoVajicka`, `krokTerarium` (aj cvrčky + udalosti zjedla/odisla), `tempo`, `cielFps`, `miestoNaSpanie`; lov (`skusLov`, `krokLovu`: zbadanie → plíženie → výpad → jazyk → prehltnutie, `hrotJazyka`), odchod na slobodu
+- `creature/cvrcky.ts` — cvrčky: `makeCvrcek` (padá zhora), `krokCvrcka` (skok pred hrozbou, chôdza, úkryt, cvrlikanie, únava), `uniknut`
 - `creature/genome.ts` — gény tela, osobnosť (8 čŕt), meno, rodný list zo semienka (`makeGenom`)
 - `creature/skeleton.ts` — chrbtica (stavce), polomery, nohy+prsty, golier/hrebeň/ostne/rohy, oči (`makeKostra`)
 - `creature/pattern.ts` — Gray-Scott vzor kože na valci okolo tela (`makeVzor`, `vzorAt`)
 - `creature/glass.ts` — sklo tela ako textúra (Voronoi + olovo po vzore), `vyfarbi(teplota, vek)`, `MIERKA_SKLICOK`
 - `creature/lizard.ts` — `makeJasterica(seed)` = všetko dokopy + čas generovania
-- `render/jasterica.ts` — Skia (voliteľne napózovaná kostra + výraz: oči, zívanie; `kresliTien`): tieň, nohy, telo cez drawVertices (textúra na páse pozdĺž chrbtice), ozdoby, oči
+- `render/cvrcek.ts` — Skia cvrček zhora (sklo + olovo, tieň podľa výšky, schovaný = len tykadlá)
+- `render/jasterica.ts` — Skia (voliteľne napózovaná kostra + výraz: oči, zívanie, jazyk; `kresliTien`): tieň, nohy, telo cez drawVertices (textúra na páse pozdĺž chrbtice), ozdoby, oči
 - `galeria/GaleriaScreen.tsx` — tab „🎨 Galéria“: 24 jašteríc na jednom plátne, posuvníky, detail; `GaleriaHost(.web).tsx` načíta Skiu
-- `terarium/TerariumScreen.tsx` — terárium: obyvatelia z dát (živé, vajíčka, mŕtve), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
+- `terarium/TerariumScreen.tsx` — terárium: obyvatelia z dát (živé, vajíčka, mŕtve, na rozlúčke), cvrčky podľa dát (`onZjedla`, `onOdisla`), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
 - `art/palettes.ts` — 21 paliet skla (reálne/vymyslené), `skloPri(farba, teplota, vek)`
 - `art/color.ts` — hex, mix, kontrast, sýtosť, šedá
 - `art/ui.ts` — smer UI „Kostolná noc“ (+ alternatívy), tvary, písmo
@@ -50,6 +53,8 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `nastavenia/NastaveniaScreen.tsx` — spánok po dňoch, dovolenka/choroba, list odpustenia, cintorín, štatistiky, Galéria
 
 ## tests/
+- `lov.test.ts` — lov 5–30 s, všetky fázy, nikdy sa nezasekne (8 terárií, deň/noc), krádeže, studená neloví, cvrček v skle, odchod
+- `cvrcky-data.test.ts` — koľko cvrčkov za čo, limit, zjedla, rozlúčka a odchod
 - `ulohy.test.ts` — v2: vajíčko, liahnutie, chladnutie, smrť, trofej, oblasť, odpustenie, pauzy, nočný kľud, notifikácie, migrácia, úložisko, celý cyklus
 - `chain.test.ts` — testy reťaze, FPS metra
 - `palettes.test.ts` — palety, kontrasty, teplota/vek
@@ -57,6 +62,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature.test.ts` — genóm, kostra, vzory, sklo, rýchlosť generovania
 
 ## docs/
+- `faza5/lov.jpg` — fázy lovu (výrezy) + terárium po hostine
 - `faza4/cyklus.jpg` — celý cyklus na webe (migrácia → vajíčko → liahnutie → hotovo, nastavenia)
 - `faza3/terarium.jpg` — deň, studené+staré, noc
 - `faza2/` — ukážky: galéria, veľkosti sklíčok, teplota/vek

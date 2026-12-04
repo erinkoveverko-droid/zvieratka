@@ -98,8 +98,21 @@ const RAW = JSON.stringify(V1);
   await page.waitForTimeout(400);
   const d = await page.evaluate(() => JSON.parse(localStorage.getItem('zvieratka:v2')));
   over(d.trofeje.length === 1 && d.ulohy.find((u) => u.nazov === 'Napísať úvod').hotovo, 'hotovo/trofej');
-  await snimka('7. hotovo: odišla, trofej');
+  over(d.ulohy.find((u) => u.nazov === 'Napísať úvod').jasterica.cvrcky === 2, 'rozlúčkové cvrčky');
+  await snimka('7. hotovo: trofej, rozlúčkové cvrčky');
   await klik('ťukni a zmizne');
+
+  // 6b. Fáza 5: v teráriu zje rozlúčkové cvrčky (alebo jej ich ukradnú) a odíde na slobodu
+  await klik('🦎 Terárium');
+  await page.waitForTimeout(2500);
+  await snimka('7b. cvrčky v teráriu');
+  const odisla = await page.waitForFunction(() => {
+    const x = JSON.parse(localStorage.getItem('zvieratka:v2'));
+    const u = x.ulohy.find((v) => v.nazov === 'Napísať úvod');
+    return u.jasterica.odisla && u.jasterica.cvrcky === 0;
+  }, null, { timeout: 180000, polling: 1000 }).then(() => true).catch(() => false);
+  over(odisla, 'zjedla cvrčky a odišla na slobodu');
+  await snimka('7c. po hostine odišla');
 
   // 7. nastavenia
   await klik('⚙ Nastavenia');

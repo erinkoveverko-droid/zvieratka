@@ -2,7 +2,13 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
-AUTO: Fáza 5 beží (začaté 2026-12-04 23:47)
+## 5. 12. 2026 — Fáza 5 (lov cvrčkov)
+AUTO: Fáza 5 hotová → Fáza 6
+- **Hotové:** `creature/cvrcky.ts` (pád zhora, skok pred hrozbou, úkryt pri kameňoch/pod kôrou, cvrlikanie, únava), lov v `behavior.ts` (zbadanie → plíženie po kúskoch → výpad → jazyk → prehltnutie → pod lampu), krádeže podľa žravosti/odvahy, studená < 20 % neloví, `render/cvrcek.ts` + jazyk.
+- **Dáta:** cvrčky za podúlohu (2/1), sedenie (1), jednorazová ✓ = 2 rozlúčkové, potom odkráča z terária (`zjedla`, `odisla`, `naRozlucke`); 🧪 „+ Cvrček“ testovací.
+- **Overené:** testy 50/50 (240 simulovaných lovov 6,6–26 s, nikdy sa nezasekne aj cez noc), `npm run kontrola` vrátane `web:cyklus` (hostina → odchod) a `web:lov` (lovy 7–19 s, 30 FPS); snímky `docs/faza5/lov.jpg`.
+- **Erik:** „vyzerá ako skutočný lov“ na mobile + voľby v `docs/OTAZKY.md`.
+- **Ďalej:** Fáza 6 — smrť, hroby a trofeje.
 
 ## 4. 12. 2026 — Fáza 4 (úlohy ↔ jašterice)
 AUTO: Fáza 4 hotová → Fáza 5

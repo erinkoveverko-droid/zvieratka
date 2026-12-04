@@ -5,12 +5,13 @@ import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { PRAZDNE, jeAktivna, type DataV2, type Hrob, type Uloha } from './src/model';
+import { PRAZDNE, jeAktivna, naRozlucke, type DataV2, type Hrob, type Uloha } from './src/model';
 import { nacitaj, uloz } from './src/storage';
 import { rescheduleNotifications, setupNotifications } from './src/notifications';
 import {
   hotovo, napisList, nastavRozvrh, pochovaj, pridajPodulohu, pridajUlohu, tik, ukonciPauzu, uprac, vstalSom, zacni, zacniPauzu,
   zmazPodulohu, zrus,
+  zjedla, odisla,
 } from './src/logic/ulohy';
 import { teplotaAt, vekAt } from './src/logic/teplota';
 import { dnesneVstavanie } from './src/logic/dennoc';
@@ -99,18 +100,21 @@ function Main() {
   // Obyvatelia terária: mení sa len pri zmene stavu alebo teploty o krok 0,05 (inak sa terárium neprekresľuje).
   const kluc = data
     ? [
-        ...data.ulohy.filter(jeAktivna).map((u) =>
-          `${u.id}:${u.jasterica.seed}:${u.jasterica.vylahnuta ? 'z' : 'v'}:${Math.round(teplotaAt(u, data.pauzy, now) * 20)}:${Math.round(vekAt(u, data.pauzy, now) * 20)}`),
+        ...data.ulohy.filter((u) => jeAktivna(u) || naRozlucke(u, now)).map((u) =>
+          `${u.id}:${u.jasterica.seed}:${u.jasterica.vylahnuta ? 'z' : 'v'}:${u.jasterica.cvrcky ?? 0}:${u.hotovo ? 'h' : ''}:${Math.round(teplotaAt(u, data.pauzy, now) * 20)}:${Math.round(vekAt(u, data.pauzy, now) * 20)}`),
         ...data.hroby.filter((h) => h.pochovana === undefined).map((h) => `h${h.id}`),
       ].join('|')
     : '';
   const obyvatelia = useMemo<Obyvatel[]>(() => {
     if (!data) return [];
-    const o: Obyvatel[] = data.ulohy.filter(jeAktivna).map((u) => ({
+    const o: Obyvatel[] = data.ulohy.filter((u) => jeAktivna(u) || naRozlucke(u, now)).map((u) => ({
       kluc: u.id, seed: u.jasterica.seed, stav: u.jasterica.vylahnuta === undefined ? 'vajicko' : 'zive',
-      teplota: teplotaAt(u, data.pauzy, now), vek: vekAt(u, data.pauzy, now),
+      teplota: jeAktivna(u) ? teplotaAt(u, data.pauzy, now) : u.jasterica.teplota,
+      vek: jeAktivna(u) ? vekAt(u, data.pauzy, now) : u.jasterica.vek,
+      cvrcky: u.jasterica.cvrcky ?? 0,
+      odchadza: !jeAktivna(u) && !u.jasterica.cvrcky,
     }));
-    for (const h of data.hroby) if (h.pochovana === undefined) o.push({ kluc: `hrob:${h.id}`, seed: h.seed, stav: 'mrtve', teplota: 0, vek: 1 });
+    for (const h of data.hroby) if (h.pochovana === undefined) o.push({ kluc: `hrob:${h.id}`, seed: h.seed, stav: 'mrtve', teplota: 0, vek: 1, cvrcky: 0 });
     return o;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kluc]);
@@ -135,7 +139,8 @@ function Main() {
     onHotovo: (u, podId) => {
       haptika('ok');
       act((d, t) => hotovo(d, u.id, podId, t));
-      if (u.typ === 'jednorazova' && !podId) setSprava(`${u.jasterica.meno} odišla na slobodu. Ostala po nej trofej. Neplač.`);
+      if (u.typ === 'jednorazova' && !podId) setSprava(`${u.jasterica.meno} si dá rozlúčkové cvrčky a odíde na slobodu. Ostane po nej trofej. Neplač.`);
+      else setSprava(podId ? 'Do terária pribudli cvrčky. Niekto ich zje. Dúfajme, že ten správny.' : 'Cvrček za snahu je v teráriu.');
     },
     onZrus: (u) => act((d, t) => zrus(d, u.id, t)),
     onPridajPod: (u, co, termin) => act((d, t) => pridajPodulohu(d, u.id, co, termin, t)),
@@ -157,6 +162,8 @@ function Main() {
               obyvatelia={obyvatelia}
               rozvrh={data.rozvrh}
               vstalO={posledneVstal}
+              onZjedla={(k) => act((d) => zjedla(d, k))}
+              onOdisla={(k) => act((d, t) => odisla(d, k, t))}
               onTuk={(k) => setKarta(k.startsWith('hrob:') ? { hrobId: k.slice(5) } : { ulohaId: k })}
             />
             <View style={s.prekryv} pointerEvents="box-none">

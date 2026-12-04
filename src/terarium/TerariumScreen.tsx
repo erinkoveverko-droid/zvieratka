@@ -1,11 +1,14 @@
 // Terárium: jašterice Erikových úloh žijú (Fáza 3 pohyb, Fáza 4 skutočné dáta: vajíčka, teplota, vek, mŕtve).
 // Slučka cez setTimeout: 30 FPS pri pohybe, 10 FPS v pokoji, na pozadí stop.
-// 🧪 = testovacie ovládače z Fázy 3 (čas, spánok, teplota, vek) + FPS.
+// Fáza 5: cvrčky za splnenú prácu, lov, krádeže, rozlúčková hostina a odchod na slobodu.
+// 🧪 = testovacie ovládače z Fázy 3 (čas, spánok, teplota, vek) + FPS + „Cvrček“ (testovací, nezapisuje sa).
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { Canvas, Picture, Skia, createPicture, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
 import { makeJasterica, type Jasterica } from '../creature/lizard';
-import { makeSvet, makeZviera, krokTerarium, cielFps, miestoVajicka, type Svet, type Zviera, type Cinnost, type Okolie } from '../creature/behavior';
+import { makeSvet, makeZviera, krokTerarium, cielFps, miestoVajicka, type Svet, type Zviera, type Cinnost, type Okolie, type UdalostTerarium } from '../creature/behavior';
+import { makeCvrcek, type Cvrcek } from '../creature/cvrcky';
+import { farbyCvrcka, kresliCvrcka } from '../render/cvrcek';
 import { napozuj } from '../creature/motion';
 import { makeFpsMeter } from '../creature/chain';
 import { kresliJastericu, kresliTien, skloObrazok } from '../render/jasterica';
@@ -19,18 +22,27 @@ const SIRKA_SVETA = 540; // jednotky jašterice na šírku obrazovky
 
 const POPIS: Record<Cinnost, string> = {
   tulanie: 'túla sa', pauza: 'premýšľa', vyhrievanie: 'vyhrieva sa', ukryt: 'schováva sa',
-  spanok: 'spí', skumanie: 'okukuje suseda', utek: 'uteká',
+  spanok: 'spí', skumanie: 'okukuje suseda', utek: 'uteká', lov: 'loví', odchod: 'odchádza na slobodu',
 };
 
 type Cas = 'teraz' | 'den' | 'noc';
 type Nastavenie = { test: boolean; cas: Cas; teplota: number; vek: number; spanok: number };
 
-export type Obyvatel = { kluc: string; seed: number; stav: 'zive' | 'vajicko' | 'mrtve'; teplota: number; vek: number };
+export type Obyvatel = {
+  kluc: string; seed: number; stav: 'zive' | 'vajicko' | 'mrtve'; teplota: number; vek: number;
+  /** Fáza 5: čakajúce cvrčky pre túto jaštericu. */
+  cvrcky: number;
+  /** Hotová úloha, cvrčky zjedené → odíde na slobodu. */
+  odchadza?: boolean;
+};
 export type TerariumProps = {
   obyvatelia: Obyvatel[];
   rozvrh: Rozvrh;
   vstalO: number | null;
   onTuk?: (kluc: string) => void;
+  /** Cvrček (patriaci jašterici `kluc`) bol zjedený — jej alebo zlodejkou. */
+  onZjedla?: (kluc: string) => void;
+  onOdisla?: (kluc: string) => void;
 };
 
 function okolie(n: Nastavenie, rozvrh: Rozvrh, vstalO: number | null): Okolie {
@@ -163,7 +175,12 @@ function kresliLampu(c: SkCanvas, svet: Svet, svetlo: number) {
   c.drawCircle(L.x, L.y, L.r * 1.6, p);
 }
 
-export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: TerariumProps) {
+let cvrcekId = 1;
+/** 🧪 ladenie: stav lovu pre webové snímky (len v testovacom režime). */
+const ladenie: { lovy: number[]; spomal?: number; mierka?: number; zive?: Zviera[]; cv?: Cvrcek[] } = { lovy: [] };
+(globalThis as { __terarium?: typeof ladenie }).__terarium = ladenie;
+
+export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZjedla, onOdisla }: TerariumProps) {
   const [rozmer, setRozmer] = useState<{ w: number; h: number } | null>(null);
   const [pic, setPic] = useState<SkPicture | null>(null);
   const [stat, setStat] = useState({ fps: 0, ms: 0, ciel: 30 });
@@ -174,6 +191,9 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: Te
   const denRef = useRef({ rozvrh, vstalO });
   denRef.current = { rozvrh, vstalO };
   const aktivna = useRef(AppState.currentState === 'active');
+  const cbRef = useRef({ onZjedla, onOdisla });
+  cbRef.current = { onZjedla, onOdisla };
+  const cvRef = useRef<Cvrcek[]>([]);
 
   const mierka = rozmer ? rozmer.w / SIRKA_SVETA : 1;
   const svet = useMemo(() => (rozmer ? makeSvet(SIRKA_SVETA, rozmer.h / mierka) : null), [rozmer, mierka]);
@@ -195,11 +215,29 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: Te
       if (!z) z = makeZviera(i, jastericaZo(o.seed), svet, o.seed, o.teplota, o.vek, miestoVajicka(o.seed, svet));
       z.teplota = o.teplota;
       z.vek = o.vek;
-      if (o.stav === 'mrtve') { z.oci = 0; z.zivanie = -1; mrtve.push(z); } else zive.push(z);
+      z.kluc = o.kluc;
+      z.odchod = !!o.odchadza;
+      if (z.odisla) return;
+      if (o.stav === 'mrtve') { z.oci = 0; z.zivanie = -1; z.lov = null; z.jazyk = 0; mrtve.push(z); } else zive.push(z);
       nove.set(id, z);
       kluce.set(z, o.kluc);
     });
     zvRef.current = nove;
+    // cvrčky: dorovnaj počet podľa dát (nové padnú zhora), cudzie bez majiteľa zmiznú
+    const ciel = new Map(obyvatelia.filter((o) => o.stav === 'zive').map((o) => [o.kluc, Math.min(5, o.cvrcky)]));
+    const cv = cvRef.current.filter((c) => c.lovec >= 0 || c.stav === 'chyteny' || (ciel.get(c.pre) ?? 0) > 0);
+    for (const [kluc, n] of ciel) {
+      const moje = cv.filter((c) => c.pre === kluc);
+      for (let k = moje.length; k < n; k++) cv.push(makeCvrcek(cvrcekId++, kluc, svet, Date.now() + cvrcekId * 7919));
+      for (let k = moje.length; k > n; k--) {
+        const volny = moje.find((c) => c.lovec < 0 && c.stav !== 'chyteny' && cv.includes(c));
+        if (volny) cv.splice(cv.indexOf(volny), 1);
+      }
+    }
+    // poradie jašteríc sa mohlo zmeniť → lovci podľa nového poradia
+    for (const c of cv) c.lovec = -1;
+    zive.forEach((z, i) => { if (z.lov) z.lov.c.lovec = i; });
+    cvRef.current = cv;
     return { zive, mrtve, vajicka, kluce };
   }, [svet, obyvatelia]);
   const scenaRef = useRef(scena);
@@ -241,17 +279,29 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: Te
     const tienFarba = Skia.Paint();
     tienFarba.setAntiAlias(true);
     tienFarba.setColor(Skia.Color('rgba(0,0,0,0.32)'));
+    const farbyCv = farbyCvrcka(UI.olovo);
 
     const snimok = () => {
       timer = null;
       if (!aktivna.current) return;
       const now = Date.now();
-      const dt = Math.min(0.1, (now - last) / 1000);
+      const dt = Math.min(0.1, (now - last) / 1000) * (nastRef.current.test ? ladenie.spomal ?? 1 : 1);
       last = now;
       const t0 = Date.now();
       if (now - okT > 5000 || nastRef.current.test) { ok = okolie(nastRef.current, denRef.current.rozvrh, denRef.current.vstalO); okT = now; }
       const { zive, mrtve, vajicka } = scenaRef.current;
-      const hybe = krokTerarium(zive, svet, ok, dt);
+      const cv = cvRef.current;
+      const ud: UdalostTerarium[] = [];
+      const hybe = krokTerarium(zive, svet, ok, dt, cv, ud);
+      if (nastRef.current.test) Object.assign(ladenie, { mierka, zive, cv }); // pre Playwright (scripts/lov-snimky.cjs)
+      for (const u of ud) {
+        if (u.typ === 'zjedla') {
+          const k = cv.indexOf(u.c);
+          if (k >= 0) cv.splice(k, 1);
+          if (!u.c.test) cbRef.current.onZjedla?.(u.c.pre);
+          if (nastRef.current.test) ladenie.lovy.push(Math.round(u.trvanie * 10) / 10);
+        } else cbRef.current.onOdisla?.(u.z.kluc);
+      }
       fps = cielFps(hybe);
       const tex = texRef.current;
       setPic(createPicture((c) => {
@@ -260,16 +310,21 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: Te
         c.drawPicture(pozadie);
         kresliLampu(c, svet, ok.svetlo);
         for (const v of vajicka) kresliVajicko(c, v.x, v.y, v.seed);
-        const vsetky = [...mrtve, ...zive];
+        // cvrčky na zemi pod jaštericami, vo vzduchu a na jazyku nad nimi
+        for (const x of cv) if (x.z < 3 && x.stav !== 'chyteny' && x.stav !== 'skryty') kresliCvrcka(c, x, farbyCv);
+        const vsetky = [...mrtve, ...zive.filter((z) => !z.odisla)];
         const kostry = vsetky.map((z) => napozuj(z.j.kostra, z.telo));
         // ostrý tieň bez rozmazania (blur na každom snímku je drahý, hlavne bez GPU)
         kostry.forEach((k) => kresliTien(c, k, tienFarba));
         vsetky.forEach((z, i) => {
           const img = tex.get(z);
           if (!img) return;
-          kresliJastericu(c, z.j, img, z.teplota, z.vek, kostry[i], { oci: z.oci, zivanie: z.zivanie, bezTiena: true });
+          kresliJastericu(c, z.j, img, z.teplota, z.vek, kostry[i], { oci: z.oci, zivanie: z.zivanie, bezTiena: true, jazyk: z.jazyk });
         });
+        for (const x of cv) if (x.z >= 3 || x.stav === 'chyteny') kresliCvrcka(c, x, farbyCv);
         kresliUkryt(c, svet);
+        // schované cvrčky: z úkrytu vytŕčajú len tykadlá
+        for (const x of cv) if (x.stav === 'skryty') kresliCvrcka(c, x, farbyCv);
         if (ok.svetlo < 1) {
           const tma = Skia.Paint();
           tma.setColor(Skia.Color(`rgba(6,10,28,${0.6 * (1 - ok.svetlo)})`));
@@ -333,6 +388,15 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: Te
       <Text style={[s.chipText, aktivny && s.chipTextOn]}>{label}</Text>
     </Pressable>
   );
+  /** Testovací cvrček pre náhodnú živú jaštericu (nezapisuje sa do dát). */
+  const testovaciCvrcek = () => {
+    const { zive } = scenaRef.current;
+    if (!svet || !zive.length) return;
+    const z = zive[Math.floor(Math.random() * zive.length)];
+    const c = makeCvrcek(cvrcekId++, z.kluc, svet, Date.now());
+    c.test = true;
+    cvRef.current.push(c);
+  };
   const nastav = (z: Partial<Nastavenie>) => setNast((n) => ({ ...n, ...z }));
 
   return (
@@ -366,6 +430,7 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: Te
             {chip('Horúce', nast.teplota === 0.95, () => nastav({ teplota: 0.95 }))}
             {chip('Mladé', nast.vek === 0, () => nastav({ vek: 0 }))}
             {chip('Staré', nast.vek === 0.9, () => nastav({ vek: 0.9 }))}
+            {chip('+ Cvrček', false, testovaciCvrcek)}
           </View>
         </View>
       )}

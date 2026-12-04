@@ -7,11 +7,19 @@ import type { Osobnost } from './genome';
 import { cumak, krk, krokTela, makeRig, makeTelo, type Telo } from './motion';
 import { rng } from '../logic/random';
 import type { Bod } from './skeleton';
+import { krokCvrcka, uniknut, viditelny, type Cvrcek, type Hrozba } from './cvrcky';
 
 export type Kruh = Bod & { r: number };
 export type Svet = { w: number; h: number; kamene: Kruh[]; lampa: Kruh; ukryt: Kruh };
 
-export type Cinnost = 'tulanie' | 'pauza' | 'vyhrievanie' | 'ukryt' | 'spanok' | 'skumanie' | 'utek';
+export type Cinnost = 'tulanie' | 'pauza' | 'vyhrievanie' | 'ukryt' | 'spanok' | 'skumanie' | 'utek' | 'lov' | 'odchod';
+
+/** Fázy lovu (Fáza 5): zbadanie → plíženie → výpad → jazyk → prehltnutie. */
+export type FazaLovu = 'zbadanie' | 'plizenie' | 'vypad' | 'jazyk' | 'prehltnutie';
+export type Lov = { c: Cvrcek; faza: FazaLovu; t: number; celk: number; vlastny: boolean; chyteny: boolean };
+export type UdalostTerarium =
+  | { typ: 'zjedla'; z: Zviera; c: Cvrcek; trvanie: number; vlastny: boolean }
+  | { typ: 'odisla'; z: Zviera };
 
 export type Zviera = {
   id: number;
@@ -30,6 +38,16 @@ export type Zviera = {
   vek: number;
   hybe: boolean;
   rnd: () => number;
+  /** Kľúč majiteľa (úloha) — jej cvrčky sú pre ňu. */
+  kluc: string;
+  lov: Lov | null;
+  /** 0–1 vysunutie jazyka (render). */
+  jazyk: number;
+  /** s sýtosti po jedle (neloví, vyhrieva sa). */
+  najedena: number;
+  /** Úloha je hotová a cvrčky zjedené → odchádza na slobodu. */
+  odchod: boolean;
+  odisla: boolean;
 };
 
 export type Okolie = { noc: boolean; svetlo: number; ospalost: number };
@@ -68,6 +86,7 @@ export function makeZviera(id: number, j: Jasterica, svet: Svet, seed: number, t
   return {
     id, j, telo, cinnost: 'pauza', zostava: 0.5 + rnd() * 2, ciel: null, ciza: -1, zastavka: 0,
     pohlad: 0, pohladT: 1, zivanie: -1, oci: 1, teplota, vek, hybe: false, rnd,
+    kluc: String(id), lov: null, jazyk: 0, najedena: 0, odchod: false, odisla: false,
   };
 }
 
@@ -151,16 +170,169 @@ function vyber(z: Zviera, svet: Svet, ok: Okolie, vsetky: Zviera[]) {
 }
 
 const SPOMALENIE = 45;
+/** Dosah jazyka (jednotky jašterice) a časy lovu. */
+export const JAZYK = 26;
+const VYSUN = 0.07, ZASUN = 0.17, PREHLTNUTIE = 1.5;
+/** Najkratší lov (s): výpad až po tomto čase plíženia. */
+export const LOV_MIN = 4.6;
+/** Po tomto čase je lovený cvrček vyčerpaný (neskočí, nevydrží v úkryte). */
+export const LOV_VYCERPANY = 15;
+
+const uholRozdiel = (a: number, b: number) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+
+/** Hrot jazyka (pre render a chytenie). */
+export function hrotJazyka(z: Zviera): Bod {
+  const t = z.telo;
+  const c = cumak(t);
+  const a = t.smer + t.pohlad;
+  return { x: c.x + Math.cos(a) * z.jazyk * JAZYK, y: c.y + Math.sin(a) * z.jazyk * JAZYK };
+}
+
+/** Začne loviť? Vlastné cvrčky skoro hneď (podľa žravosti), cudzie len žravé a odvážne (krádež). */
+function skusLov(z: Zviera, i: number, cvrcky: Cvrcek[], ok: Okolie, dt: number) {
+  if (z.najedena > 0 || z.cinnost === 'utek' || z.teplota < 0.2) return;
+  if (ok.noc && z.cinnost === 'spanok') return;
+  const o = z.j.genom.osobnost;
+  const sn = cumak(z.telo);
+  let naj: Cvrcek | null = null;
+  let dn = Infinity;
+  let vlastny = false;
+  for (const c of cvrcky) {
+    if (c.lovec >= 0 || !viditelny(c) || c.stav === 'skok') continue;
+    const moj = c.pre === z.kluc;
+    const d = Math.hypot(c.x - sn.x, c.y - sn.y);
+    if (!moj && d > 150) continue;
+    // vlastné majú prednosť (ako keby boli o 120 bližšie)
+    const dd = d - (moj ? 120 : 0);
+    if (dd < dn) { dn = dd; naj = c; vlastny = moj; }
+  }
+  if (!naj) return;
+  const spi = z.cinnost === 'spanok' ? 0.25 : 1;
+  const p = vlastny
+    ? (0.7 + o.zravost * 1.3) * spi
+    : Math.max(0, o.zravost - 0.45) * 1.6 * (0.3 + o.odvaha) * (1 - o.nervozita * 0.5) * spi;
+  if (z.rnd() >= dt * p) return;
+  naj.lovec = i;
+  z.lov = { c: naj, faza: 'zbadanie', t: 0, celk: 0, vlastny, chyteny: false };
+  z.cinnost = 'lov';
+  z.ciel = null;
+  z.ciza = -1;
+  z.zastavka = 0;
+  z.zostava = 999;
+}
+
+type Riadenie = { ciel: Bod | null; v: number; stoj: number; acc: number; pohlad: number | null };
+
+/** Jeden krok lovu: vracia, kam a ako rýchlo ísť. */
+function krokLovu(z: Zviera, i: number, svet: Svet, vMax: number, dt: number, udalosti?: UdalostTerarium[]): Riadenie {
+  const L = z.lov!;
+  const c = L.c;
+  const t = z.telo;
+  const o = z.j.genom.osobnost;
+  L.t += dt;
+  L.celk += dt;
+  const sn = cumak(t);
+  const hl = krk(t);
+  const hlava = Math.hypot(sn.x - hl.x, sn.y - hl.y);
+  const ds = Math.hypot(c.x - sn.x, c.y - sn.y);
+  const naCvrcka = Math.atan2(c.y - hl.y, c.x - hl.x);
+  const pohlad = clamp(uholRozdiel(naCvrcka, t.smer), -0.55, 0.55);
+  const r: Riadenie = { ciel: null, v: 0, stoj: 0, acc: 140, pohlad };
+
+  // niekto ho zjedol / zmizol → koniec
+  if (!L.chyteny && (c.stav === 'zjedeny' || c.stav === 'chyteny' || c.lovec !== i)) {
+    z.lov = null; z.cinnost = 'pauza'; z.zostava = 1 + z.rnd() * 2;
+    return r;
+  }
+  if (L.celk > LOV_VYCERPANY && !L.chyteny) {
+    c.unava = 1;
+    if (c.stav === 'skryty') c.skrytyDo = 0;
+  }
+  const zmen = (f: FazaLovu) => { L.faza = f; L.t = 0; };
+
+  switch (L.faza) {
+    case 'zbadanie':
+      // strnutie: hlava sa otočí za korisťou
+      if (L.t > 0.5 + (1 - o.zravost) * 0.7) zmen('plizenie');
+      break;
+    case 'plizenie': {
+      r.ciel = { x: c.x, y: c.y };
+      r.stoj = hlava + 20;
+      const pozor = c.stav === 'skok' || (c.stav === 'sedi' && c.t < 0.5);
+      const vycerpany = L.celk > LOV_VYCERPANY;
+      if (pozor && !vycerpany) { r.v = 0; break; } // korisť sa pohla → strnúť
+      if (vycerpany) r.v = Math.max(28, vMax); // korisť už nevládze, netreba sa plížiť
+      else if (ds > 105) r.v = Math.max(30, vMax * 0.95);
+      else {
+        // plíženie po kúskoch: krátke zastavenia, pomaly, nízko
+        const kusok = Math.sin(L.celk * (2.4 + o.nervozita)) > -0.6;
+        r.v = kusok ? clamp(vMax * 0.45, 14, 19) : 0;
+      }
+      const mieri = Math.abs(uholRozdiel(naCvrcka, t.smer + t.pohlad)) < 0.5;
+      if (L.celk >= LOV_MIN && ds < 62 && (mieri || L.celk > 22) && (c.stav === 'sedi' || c.stav === 'chodi')) zmen('vypad');
+      else if (ds < hlava + 8) r.v = 0;
+      break;
+    }
+    case 'vypad':
+      r.ciel = { x: c.x, y: c.y };
+      r.v = Math.max(80, vMax * 2.4);
+      r.acc = 900;
+      if (ds < JAZYK * 0.95) { zmen('jazyk'); r.v = 0; }
+      else if (L.t > 0.6 || c.stav === 'skok') { zmen('plizenie'); r.v = 0; }
+      break;
+    case 'jazyk': {
+      const vys = L.t < VYSUN;
+      z.jazyk = vys ? L.t / VYSUN : Math.max(0, 1 - (L.t - VYSUN) / ZASUN);
+      if (!vys && !L.chyteny && L.t - dt < VYSUN) {
+        // moment zásahu
+        const h = hrotJazyka({ ...z, jazyk: 1 } as Zviera);
+        const zasah = Math.hypot(c.x - h.x, c.y - h.y) < 14 || ds < JAZYK;
+        const p = 0.55 + 0.3 * c.unava + 0.15 * o.odvaha + (L.celk > LOV_VYCERPANY ? 1 : 0);
+        if (zasah && c.stav !== 'skok' && z.rnd() < p) {
+          L.chyteny = true;
+          c.stav = 'chyteny';
+        } else uniknut(c, sn, svet);
+      }
+      if (L.t >= VYSUN + ZASUN) {
+        z.jazyk = 0;
+        if (L.chyteny) { c.stav = 'zjedeny'; zmen('prehltnutie'); }
+        else zmen('zbadanie');
+      }
+      break;
+    }
+    case 'prehltnutie':
+      // hlava trhne pár razy (posúva sústo)
+      r.pohlad = Math.sin(L.t * 17) * 0.22 * (1 - L.t / PREHLTNUTIE);
+      if (L.t >= PREHLTNUTIE) {
+        udalosti?.push({ typ: 'zjedla', z, c, trvanie: L.celk, vlastny: L.vlastny });
+        z.lov = null;
+        z.najedena = 25 + z.rnd() * 15;
+        // po jedle pod lampu (trávenie potrebuje teplo)
+        z.cinnost = 'vyhrievanie';
+        const a = z.rnd() * Math.PI * 2;
+        const d = Math.sqrt(z.rnd()) * svet.lampa.r * 0.55;
+        z.ciel = { x: svet.lampa.x + Math.cos(a) * d, y: svet.lampa.y + Math.sin(a) * d };
+        z.zostava = 20 + z.rnd() * 15;
+      }
+      break;
+  }
+  return r;
+}
 
 /** Krok jednej jašterice. */
-export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, ok: Okolie, dt: number) {
+export function krokZviera(
+  z: Zviera, i: number, vsetky: Zviera[], svet: Svet, ok: Okolie, dt: number,
+  cvrcky: Cvrcek[] = [], udalosti?: UdalostTerarium[],
+) {
   const o = z.j.genom.osobnost;
   const t = z.telo;
   const hl = krk(t);
   z.zostava -= dt;
+  z.najedena = Math.max(0, z.najedena - dt);
+  const zaneprazdnena = z.cinnost === 'lov' || z.cinnost === 'odchod';
 
   // útek: nervózne utečú, keď sa niekto priblíži k hlave
-  if (z.cinnost !== 'utek' && z.cinnost !== 'spanok') {
+  if (z.cinnost !== 'utek' && z.cinnost !== 'spanok' && !zaneprazdnena) {
     for (let q = 0; q < vsetky.length; q++) {
       if (q === i) continue;
       const iny = krk(vsetky[q].telo);
@@ -175,8 +347,19 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
       }
     }
   }
-  if (ok.noc && z.cinnost !== 'ukryt' && z.cinnost !== 'spanok') z.zostava = Math.min(z.zostava, 0);
-  if (z.zostava <= 0) vyber(z, svet, ok, vsetky);
+  if (ok.noc && z.cinnost !== 'ukryt' && z.cinnost !== 'spanok' && !zaneprazdnena) z.zostava = Math.min(z.zostava, 0);
+  if (!z.lov && !z.odchod && cvrcky.length) skusLov(z, i, cvrcky, ok, dt);
+  if (z.odchod && !z.lov && z.cinnost !== 'odchod') {
+    // na slobodu: k najbližšiemu okraju a von
+    z.cinnost = 'odchod';
+    const kraje = [
+      { d: hl.x, b: { x: -120, y: hl.y } }, { d: svet.w - hl.x, b: { x: svet.w + 120, y: hl.y } },
+      { d: hl.y, b: { x: hl.x, y: -120 } }, { d: svet.h - hl.y, b: { x: hl.x, y: svet.h + 120 } },
+    ].sort((a, b) => a.d - b.d);
+    z.ciel = kraje[0].b;
+    z.zostava = 999;
+  }
+  if (z.zostava <= 0 && z.cinnost !== 'lov' && z.cinnost !== 'odchod') vyber(z, svet, ok, vsetky);
 
   const tmp = tempo(z, o, ok.ospalost);
   const vMax = 42 * tmp * (z.cinnost === 'utek' ? 1.9 : 1);
@@ -187,6 +370,15 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
     ciel = iny;
     stoj = 40 + (1 - o.odvaha) * 30;
   }
+  let acc = 140 * tmp;
+  let lovR: Riadenie | null = null;
+  if (z.lov) {
+    lovR = krokLovu(z, i, svet, vMax, dt, udalosti);
+    ciel = lovR.ciel;
+    stoj = lovR.stoj;
+    acc = Math.max(acc, lovR.acc * Math.max(0.5, tmp));
+  }
+  const odchod = z.cinnost === 'odchod';
 
   // mikro-zastavenia pri túlaní (jašterice chodia po kúskoch)
   if (z.zastavka > 0) z.zastavka -= dt;
@@ -198,7 +390,10 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
     const dx = ciel.x - hl.x;
     const dy = ciel.y - hl.y;
     const d = Math.hypot(dx, dy);
-    if (d > stoj) {
+    if (lovR) {
+      smer = Math.atan2(dy, dx); // aj na mieste sa natáča ku koristi
+      vChcem = d > stoj ? lovR.v * (lovR.acc > 500 ? 1 : clamp((d - stoj) / 20, 0.4, 1)) : 0;
+    } else if (d > stoj) {
       smer = Math.atan2(dy, dx);
       vChcem = vMax * clamp((d - stoj) / SPOMALENIE, 0.25, 1);
     } else if (z.cinnost === 'tulanie' || z.cinnost === 'utek') {
@@ -215,7 +410,7 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
     const dopredu = 35 + t.v * 0.8;
     const px = hl.x + Math.cos(t.smer) * dopredu;
     const py = hl.y + Math.sin(t.smer) * dopredu;
-    const okraj = 55;
+    const okraj = odchod ? -999 : lovR ? 30 : 55;
     if (px < okraj) fx += (okraj - px) / 25;
     if (px > svet.w - okraj) fx -= (px - svet.w + okraj) / 25;
     if (py < okraj) fy += (okraj - py) / 25;
@@ -260,6 +455,7 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
     z.pohlad = pokoj && z.cinnost !== 'spanok' ? (z.rnd() - 0.5) * (0.5 + o.zvedavost * 0.7) : (z.rnd() - 0.5) * 0.2;
     z.pohladT = (pokoj ? 0.8 : 1.5) + z.rnd() * 3 * (1 - o.zvedavost * 0.5);
   }
+  if (lovR && lovR.pohlad !== null) z.pohlad = lovR.pohlad;
   if (z.cinnost === 'skumanie' && z.ciza >= 0 && vChcem === 0) {
     const iny = cumak(vsetky[z.ciza].telo);
     const rel = Math.atan2(iny.y - hl.y, iny.x - hl.x) - t.smer;
@@ -271,14 +467,28 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
     smer,
     v: vChcem,
     pohlad: z.pohlad,
-    zrychlenie: 140 * tmp,
+    zrychlenie: acc,
     otacanie: 2.6 * Math.max(0.4, tmp),
   });
 
-  // hlava nesmie von zo skla
+  // chytený cvrček sa vezie na jazyku
+  if (z.lov?.chyteny && z.lov.c.stav === 'chyteny') {
+    const h = hrotJazyka(z);
+    z.lov.c.x = h.x;
+    z.lov.c.y = h.y;
+  }
+  if (odchod) {
+    const kk = krk(t);
+    if (kk.x < -60 || kk.y < -60 || kk.x > svet.w + 60 || kk.y > svet.h + 60) {
+      if (!z.odisla) udalosti?.push({ typ: 'odisla', z });
+      z.odisla = true;
+    }
+  }
+
+  // hlava nesmie von zo skla (okrem odchodu na slobodu)
   const k = t.rig.krk;
-  t.px[k] = clamp(t.px[k], 20, svet.w - 20);
-  t.py[k] = clamp(t.py[k], 20, svet.h - 20);
+  if (!odchod) t.px[k] = clamp(t.px[k], 20, svet.w - 20);
+  if (!odchod) t.py[k] = clamp(t.py[k], 20, svet.h - 20);
   for (const km of svet.kamene) {
     const dx = t.px[k] - km.x;
     const dy = t.py[k] - km.y;
@@ -295,16 +505,29 @@ export function krokZviera(z: Zviera, i: number, vsetky: Zviera[], svet: Svet, o
     z.zivanie += dt / 1.6;
     if (z.zivanie >= 1) z.zivanie = -1;
   } else if (!spi && vChcem === 0 && z.rnd() < dt * (0.004 + 0.05 * ok.ospalost)) z.zivanie = 0;
+  if (z.lov) z.hybe = true;
   if (z.zivanie >= 0 || Math.abs(z.oci - ocicel) > 0.01 || Math.abs(t.pohlad - z.pohlad) > 0.01) z.hybe = true;
 }
 
 /** Krok celého terária. Vracia, či sa niečo hýbe (pokoj → nižšie FPS). */
-export function krokTerarium(zv: Zviera[], svet: Svet, ok: Okolie, dt: number): boolean {
+export function krokTerarium(
+  zv: Zviera[], svet: Svet, ok: Okolie, dt: number,
+  cvrcky: Cvrcek[] = [], udalosti?: UdalostTerarium[],
+): boolean {
   let hybe = false;
   zv.forEach((z, i) => {
-    krokZviera(z, i, zv, svet, ok, dt);
+    krokZviera(z, i, zv, svet, ok, dt, cvrcky, udalosti);
     hybe = hybe || z.hybe;
   });
+  if (cvrcky.length) {
+    const hrozby: Hrozba[] = zv.filter((z) => !z.odisla).map((z) => ({ ...cumak(z.telo), v: z.telo.v, lovi: !!z.lov }));
+    for (const c of cvrcky) {
+      // lovca drží index; keď lov skončil inak, cvrček je zase voľný
+      if (c.lovec >= 0 && zv[c.lovec]?.lov?.c !== c) c.lovec = -1;
+      krokCvrcka(c, hrozby, svet, ok.noc, dt);
+      if (c.stav !== 'zjedeny' && (c.stav !== 'sedi' || c.cvrli > 0)) hybe = true;
+    }
+  }
   return hybe;
 }
 

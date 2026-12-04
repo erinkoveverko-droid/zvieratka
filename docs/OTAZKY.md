@@ -27,6 +27,13 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] **Nastavenia:** prestav si spánok po dňoch (±30 min). Ráno v teráriu tlačidlo „☀ Vstal som“. Skús list odpustenia (≥ 80 znakov) a dovolenku.
 - [ ] **Notifikácie:** chodia za konkrétne jašterice (meno v nadpise), v noci podľa tvojho spánku mlčia? Sedí tón?
 
+### Fáza 5
+- [ ] **Lov vyzerá ako skutočný?** V oblasti splň podúlohu (✓) → do terária spadnú 2 cvrčky. Sleduj: jašterica strnie a otočí hlavu (zbadanie), plíži sa po kúskoch, výpad, ružový jazyk, cvrček zmizne, hlava pár razy trhne (prehltnutie), potom ide pod lampu. Lov má trvať 5–30 s.
+- [ ] Rýchly test bez úloh: 🧪 → **+ Cvrček** (testovací, nič sa nezapisuje). V 🧪 zozname vidno „loví“.
+- [ ] **Rozlúčka:** ✓ Hotovo na jednorazovej → jašterica dostane 2 rozlúčkové cvrčky, zje ich a odkráča z terária (trofej je hneď).
+- [ ] Cvrčky: skáču pred rýchlou jaštericou, schovávajú sa pri kameňoch a pod kôrou (vytŕčajú len tykadlá), v noci cvrlikajú (krídla sa chvejú). Sú dosť veľké a čitateľné?
+- [ ] FPS počas lovu (🧪 vľavo hore), batéria.
+
 ## Voľby
 
 ### Fáza 1 – Smer celej appky
@@ -182,3 +189,38 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 
 ### Fáza 4 – Skilly ux-copy a frontend-design
 - ✅ Nepoužité (šetrenie tokenov): texty sú v tóne z plánu, UI drží smer „Kostolná noc“ z Fázy 1. Ak treba, prejdú vo Fáze 10 (leštenie).
+
+### Fáza 5 – Za čo sú cvrčky
+- **Podúloha ✓ načas = 2, po termíne = 1, ✓ sedenie oblasti = 1, ✓ jednorazová = 2 rozlúčkové; najviac 5 čaká naraz.** ▶ Začínam cvrčky nedáva (len teplo).
+- Cvrčky aj za ▶ Začínam (viac jedla, ale za „začatie“, nie splnenie).
+- Len pevne 1 cvrček za akékoľvek ✓.
+- ✅ Prvá: plán hovorí „splnená úloha → cvrčky“, načas sa oplatí viac, limit 5 drží terárium prehľadné. Zmena = konštanty `CVRCKY`, `MAX_CVRCKOV` v `src/logic/ulohy.ts`.
+
+### Fáza 5 – Jednorazová jašterica pri ✓ Hotovo
+- **Trofej hneď, ale jašterica ešte zje 2 rozlúčkové cvrčky a potom odkráča k najbližšiemu okraju a von (najviac 2 h, potom zmizne aj bez hostiny).**
+- Odíde hneď (ako vo Fáze 4) a cvrčky nedostane.
+- Cvrčky dostane, ale ostane v teráriu, kým ich Erik „nepustí“.
+- ✅ Prvá: jednorazová by inak nikdy nelovila; rozlúčka je pekný moment a nemení dáta Fázy 4 (trofej, štatistiky). Zmena = `naRozlucke` v `src/model.ts`.
+
+### Fáza 5 – Krádeže
+- **Cudzie cvrčky loví len žravá (žravosť > 0,45), skôr odvážna a pokojná jašterica, a len keď je cvrček do ~150 j. od nej. Majiteľke potom cvrček chýba (dáta sa znížia).** Vlastné majú vždy prednosť.
+- Nikto nekradne (každý cvrček len pre majiteľa).
+- Kradnú všetky rovnako.
+- ✅ Prvá: plán chce „nevšímajú alebo kradnú podľa osobnosti“. V teste kradli 2–4 zo 6 cvrčkov pri 6 jaštericiach. Zmena = `skusLov` v `src/creature/behavior.ts`.
+
+### Fáza 5 – Studená jašterica a lov
+- **Pod 20 % teploty neloví (najprv sa musí zohriať pod lampou); cvrčky na ňu počkajú, ak ich neukradne iná.** Studená a stará loví pomalšie.
+- Loví vždy, len pomaly.
+- ✅ Prvá: zodpovedá skutočným plazom a dáva teplote zmysel. Aby lov nikdy nebol dlhší než 30 s, lovený cvrček sa unavuje (každý skok) a po 15 s už neskočí.
+
+### Fáza 5 – Dĺžka lovu
+- **Cieľ Ø ~15 s (zbadanie 0,5–1,2 s, plíženie po kúskoch, výpad najskôr po 4,6 s, 55–100 % úspešnosť jazyka podľa únavy cvrčka, prehltnutie 1,5 s).** Simulácia 240 lovov: 6,6–26 s; v prehliadači 6 lovov 15–19 s.
+- Kratší lov (~5–8 s, skoro vždy prvý výpad).
+- Dlhší, s viac neúspechmi (20–30 s).
+- ✅ Stred: vidno všetky fázy a aj nejaký neúspech, nenudí. Zmena = `LOV_MIN`, `LOV_VYCERPANY` v `behavior.ts`, `pReakcie` v `cvrcky.ts`.
+
+### Fáza 5 – Vzhľad cvrčka a jazyka
+- **Cvrček = jantárovo-hnedé sklo v tenkom olove (bez textúry), silné zadné stehná, dlhé tykadlá; jazyk ružový s lepkavou guľkou.** Ukážka `docs/faza5/lov.jpg`.
+- Cvrček s vitrážovou textúrou ako jašterice (drahšie, pri tejto veľkosti nevidno).
+- Rozoklaný jazyk (ako varany; tie ním ale neloví).
+- ✅ Prvá: pri ~20 j. veľkosti je textúra neviditeľná; agamy a leguány chytajú lepkavým jazykom.

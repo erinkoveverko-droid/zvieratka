@@ -25,6 +25,10 @@ export type Jasterica = {
   teplotaAt: number;
   /** Vek 0–1 k teplotaAt; starnutie je nevratné (vek = max zo všetkého, čo bolo). */
   vek: number;
+  /** Fáza 5: cvrčky, ktoré na ňu čakajú (dostane ich za splnenú prácu). */
+  cvrcky?: number;
+  /** Jednorazová hotová: kedy po rozlúčkovej hostine naozaj odišla z terária. */
+  odisla?: number;
 };
 
 export type Uloha = {
@@ -120,4 +124,9 @@ export const PRAZDNE: DataV2 = {
 };
 
 export const jeAktivna = (u: Uloha) => u.hotovo === undefined && u.zrusena === undefined;
+/** Hotová jednorazová, ktorá ešte je v teráriu (dojedá rozlúčkové cvrčky, potom odíde). Najviac 2 h. */
+export const ROZLUCKA_MAX = 2 * 60 * 60 * 1000;
+export const naRozlucke = (u: Uloha, now: number) =>
+  u.typ === 'jednorazova' && u.hotovo !== undefined && u.jasterica.vylahnuta !== undefined &&
+  u.jasterica.odisla === undefined && now - u.hotovo < ROZLUCKA_MAX;
 export const jeVajicko = (u: Uloha) => u.jasterica.vylahnuta === undefined;
