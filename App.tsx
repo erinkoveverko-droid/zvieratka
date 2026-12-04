@@ -1,35 +1,31 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ActivityIndicator,
-  Alert,
-  AppState,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+// Fáza 4: appka v2 — terárium (hlavná), úlohy, nastavenia. Dáta v2 (`src/model.ts`), migrácia z v1 pri prvom štarte.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { EMPTY_DATA, CATEGORIES, type AppData, type Task } from './src/types';
-import { loadData, saveData } from './src/storage';
+import { PRAZDNE, jeAktivna, type DataV2, type Hrob, type Uloha } from './src/model';
+import { nacitaj, uloz } from './src/storage';
 import { rescheduleNotifications, setupNotifications } from './src/notifications';
-import { addTask, cleanup, completeTask, deleteTask, hatch, startTask, tick } from './src/logic/actions';
-import { causeOfDeath, healthAt, isOverdue, isSleepingHour, moodFor } from './src/logic/health';
-import { PET_NAMES } from './src/logic/appearance';
-import { speech } from './src/logic/speech';
-import { C, formatAge, formatDue, formatLate, healthColor } from './src/theme';
-import { EggView, PetView } from './src/components/PetView';
-import { TaskForm } from './src/components/TaskForm';
-import { StartTimer } from './src/components/StartTimer';
-import { StatsView } from './src/components/StatsView';
+import {
+  hotovo, napisList, nastavRozvrh, pochovaj, pridajPodulohu, pridajUlohu, tik, ukonciPauzu, uprac, vstalSom, zacni, zacniPauzu,
+  zmazPodulohu, zrus,
+} from './src/logic/ulohy';
+import { teplotaAt, vekAt } from './src/logic/teplota';
+import { dnesneVstavanie } from './src/logic/dennoc';
 import TerariumHost from './src/terarium/TerariumHost';
+import type { Obyvatel } from './src/terarium/TerariumScreen';
 import GaleriaHost from './src/galeria/GaleriaHost';
+import { UlohyScreen } from './src/ulohy/UlohyScreen';
+import { UlohaForm } from './src/ulohy/UlohaForm';
+import { KartaJasterice, type AkcieKarty } from './src/ulohy/KartaJasterice';
+import { Zacinam, type CoBezi } from './src/ulohy/Zacinam';
+import { NastaveniaScreen } from './src/nastavenia/NastaveniaScreen';
+import { Tlacidlo, UI, st } from './src/ulohy/spolocne';
 
-type Tab = 'domov' | 'stats' | 'terarium' | 'galeria';
+type Tab = 'terarium' | 'ulohy' | 'nastavenia' | 'galeria';
+const HOD = 3_600_000;
 
 export default function App() {
   return (
@@ -39,19 +35,36 @@ export default function App() {
   );
 }
 
+const haptika = (typ: 'ok' | 'tuk') => {
+  try {
+    if (typ === 'ok') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    else Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+  } catch { /* web */ }
+};
+
+/** Ráno: ukáž „Vstal som“ od 3 h pred do 5 h po plánovanom vstávaní, kým ho dnes neťukneš. */
+function ukazVstal(d: DataV2, now: number) {
+  const plan = dnesneVstavanie(now, d.rozvrh);
+  const polnoc = new Date(now); polnoc.setHours(0, 0, 0, 0);
+  const dnes = d.vstal.some((t) => t >= polnoc.getTime());
+  return !dnes && now >= plan - 3 * HOD && now <= plan + 5 * HOD;
+}
+
 function Main() {
-  const [data, setData] = useState<AppData | null>(null);
+  const [data, setData] = useState<DataV2 | null>(null);
   const [now, setNow] = useState(Date.now());
-  const [tab, setTab] = useState<Tab>('domov');
-  const [formOpen, setFormOpen] = useState(false);
-  const [timerTask, setTimerTask] = useState<Task | null>(null);
-  const dataRef = useRef<AppData | null>(null);
+  const [tab, setTab] = useState<Tab>('terarium');
+  const [form, setForm] = useState(false);
+  const [karta, setKarta] = useState<{ ulohaId?: string; hrobId?: string } | null>(null);
+  const [beh, setBeh] = useState<CoBezi | null>(null);
+  const [sprava, setSprava] = useState<string | null>(null);
+  const dataRef = useRef<DataV2 | null>(null);
 
   /** Jediné miesto, kde sa mení stav: uloží a preplánuje notifikácie. */
-  const commit = useCallback((next: AppData) => {
+  const commit = useCallback((next: DataV2) => {
     dataRef.current = next;
     setData(next);
-    saveData(next);
+    uloz(next);
     rescheduleNotifications(next, Date.now());
   }, []);
 
@@ -59,329 +72,178 @@ function Main() {
     const t = Date.now();
     setNow(t);
     if (dataRef.current) {
-      const next = tick(dataRef.current, t);
+      const next = tik(dataRef.current, t);
       if (next !== dataRef.current) commit(next);
     }
   }, [commit]);
 
   useEffect(() => {
     (async () => {
-      const loaded = await loadData();
       const t = Date.now();
-      commit(cleanup(tick(loaded, t), t));
+      const { data: d, migrovane } = await nacitaj(t);
+      commit(uprac(tik(d, t), t));
+      if (migrovane) setSprava('Dáta z v1 som preniesol. Nezačaté úlohy sú vajíčka, začaté už majú jaštericu. Záloha v1 ostala.');
       setupNotifications();
     })();
     const id = setInterval(refresh, 30_000);
     const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
-    return () => {
-      clearInterval(id);
-      sub.remove();
-    };
+    return () => { clearInterval(id); sub.remove(); };
   }, [commit, refresh]);
+
+  const act = useCallback((fn: (d: DataV2, t: number) => DataV2) => {
+    const t = Date.now();
+    setNow(t);
+    commit(fn(dataRef.current ?? PRAZDNE, t));
+  }, [commit]);
+
+  // Obyvatelia terária: mení sa len pri zmene stavu alebo teploty o krok 0,05 (inak sa terárium neprekresľuje).
+  const kluc = data
+    ? [
+        ...data.ulohy.filter(jeAktivna).map((u) =>
+          `${u.id}:${u.jasterica.seed}:${u.jasterica.vylahnuta ? 'z' : 'v'}:${Math.round(teplotaAt(u, data.pauzy, now) * 20)}:${Math.round(vekAt(u, data.pauzy, now) * 20)}`),
+        ...data.hroby.filter((h) => h.pochovana === undefined).map((h) => `h${h.id}`),
+      ].join('|')
+    : '';
+  const obyvatelia = useMemo<Obyvatel[]>(() => {
+    if (!data) return [];
+    const o: Obyvatel[] = data.ulohy.filter(jeAktivna).map((u) => ({
+      kluc: u.id, seed: u.jasterica.seed, stav: u.jasterica.vylahnuta === undefined ? 'vajicko' : 'zive',
+      teplota: teplotaAt(u, data.pauzy, now), vek: vekAt(u, data.pauzy, now),
+    }));
+    for (const h of data.hroby) if (h.pochovana === undefined) o.push({ kluc: `hrob:${h.id}`, seed: h.seed, stav: 'mrtve', teplota: 0, vek: 1 });
+    return o;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [kluc]);
 
   if (!data) {
     return (
       <View style={[s.screen, { justifyContent: 'center', alignItems: 'center' }]}>
-        <ActivityIndicator color={C.accent} />
+        <ActivityIndicator color={UI.akcent} />
       </View>
     );
   }
 
-  const act = (fn: (d: AppData, t: number) => AppData) => {
-    const t = Date.now();
-    setNow(t);
-    commit(fn(dataRef.current ?? EMPTY_DATA, t));
+  const zacniBeh = (u: Uloha, podId?: string) => {
+    haptika('tuk');
+    const liahnutie = u.jasterica.vylahnuta === undefined;
+    act((d, t) => zacni(d, u.id, podId, t));
+    const co = podId ? u.podulohy.find((p) => p.id === podId)?.co ?? u.nazov : u.nazov;
+    setBeh({ ulohaId: u.id, podId, co, meno: u.jasterica.meno, liahnutie });
   };
+  const akcie: AkcieKarty = {
+    onZacni: zacniBeh,
+    onHotovo: (u, podId) => {
+      haptika('ok');
+      act((d, t) => hotovo(d, u.id, podId, t));
+      if (u.typ === 'jednorazova' && !podId) setSprava(`${u.jasterica.meno} odišla na slobodu. Ostala po nej trofej. Neplač.`);
+    },
+    onZrus: (u) => act((d, t) => zrus(d, u.id, t)),
+    onPridajPod: (u, co, termin) => act((d, t) => pridajPodulohu(d, u.id, co, termin, t)),
+    onZmazPod: (u, podId) => act((d, t) => zmazPodulohu(d, u.id, podId, t)),
+    onPochovaj: (h: Hrob) => act((d, t) => pochovaj(d, h.id, t)),
+  };
+  const uloha = karta?.ulohaId ? data.ulohy.find((u) => u.id === karta.ulohaId && jeAktivna(u)) ?? null : null;
+  const hrob = karta?.hrobId ? data.hroby.find((h) => h.id === karta.hrobId) ?? null : null;
+  const aktivnych = data.ulohy.filter(jeAktivna).length;
+  const posledneVstal = data.vstal.length ? data.vstal[data.vstal.length - 1] : null;
 
   return (
     <SafeAreaView style={s.screen} edges={['top', 'left', 'right']}>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
       <View style={{ flex: 1 }}>
-        {tab === 'domov' ? (
-          !data.pet || data.pet.diedAt !== undefined ? (
-            <HatchScreen data={data} onHatch={(name) => {
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-              act((d, t) => hatch(d, name, t));
-            }} />
-          ) : (
-            <Home
-              data={data}
-              now={now}
-              onAdd={() => setFormOpen(true)}
-              onStart={(task) => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                act((d, t) => startTask(d, task.id, t));
-                setTimerTask(task);
-              }}
-              onDone={(task) => {
-                Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-                act((d, t) => completeTask(d, task.id, t));
-              }}
-              onDelete={(task) =>
-                Alert.alert('Zmazať úlohu?', `„${task.what}“\n\nUž stratené zdravie sa tým nevráti.`, [
-                  { text: 'Nie', style: 'cancel' },
-                  { text: 'Zmazať', style: 'destructive', onPress: () => act((d, t) => deleteTask(d, task.id, t)) },
-                ])
-              }
+        {tab === 'terarium' ? (
+          <View style={{ flex: 1 }}>
+            <TerariumHost
+              obyvatelia={obyvatelia}
+              rozvrh={data.rozvrh}
+              vstalO={posledneVstal}
+              onTuk={(k) => setKarta(k.startsWith('hrob:') ? { hrobId: k.slice(5) } : { ulohaId: k })}
             />
-          )
-        ) : tab === 'stats' ? (
-          <StatsView data={data} now={now} />
-        ) : tab === 'galeria' ? (
-          <GaleriaHost />
+            <View style={s.prekryv} pointerEvents="box-none">
+              {ukazVstal(data, now) && (
+                <Tlacidlo text="☀ Vstal som" onPress={() => { act((d, t) => vstalSom(d, t)); setSprava('Zaznamenané. Jašterice sa tvária, že boli hore dávno.'); }} style={{ alignSelf: 'center' }} />
+              )}
+              {aktivnych === 0 && (
+                <View style={[s.prazdne]}>
+                  <Text style={[st.text, { textAlign: 'center' }]}>Prázdne terárium. Jašterice sa rodia z úloh.</Text>
+                  <Tlacidlo text="+ Nová úloha (vajíčko)" onPress={() => setForm(true)} style={{ marginTop: 10 }} />
+                </View>
+              )}
+            </View>
+          </View>
+        ) : tab === 'ulohy' ? (
+          <UlohyScreen data={data} now={now} onNova={() => setForm(true)} onOtvor={(u) => setKarta({ ulohaId: u.id })} onZacni={(u) => zacniBeh(u)} />
+        ) : tab === 'nastavenia' ? (
+          <NastaveniaScreen
+            data={data}
+            now={now}
+            onRozvrh={(r) => act((d) => nastavRozvrh(d, r))}
+            onPauza={(typ) => act((d, t) => zacniPauzu(d, typ, t))}
+            onKoniecPauzy={() => act((d, t) => ukonciPauzu(d, t))}
+            onList={(text) => {
+              const r = napisList(dataRef.current ?? PRAZDNE, text, Date.now());
+              if (!r.ok) return { ok: false, sprava: r.dovod };
+              commit(r.data);
+              haptika('ok');
+              return { ok: true, sprava: r.reakcia };
+            }}
+            onGaleria={() => setTab('galeria')}
+          />
         ) : (
-          <TerariumHost />
+          <GaleriaHost />
+        )}
+        {sprava && (
+          <Pressable style={s.toast} onPress={() => setSprava(null)} accessibilityRole="alert">
+            <Text style={st.text}>{sprava}</Text>
+            <Text style={[st.tichy, { marginTop: 4 }]}>ťukni a zmizne</Text>
+          </Pressable>
         )}
       </View>
 
       <SafeAreaView edges={['bottom']} style={s.tabs}>
-        <TabButton label="🐾 Domov" active={tab === 'domov'} onPress={() => setTab('domov')} />
-        <TabButton label="📊 Štatistiky" active={tab === 'stats'} onPress={() => setTab('stats')} />
         <TabButton label="🦎 Terárium" active={tab === 'terarium'} onPress={() => setTab('terarium')} />
-        <TabButton label="🎨 Galéria" active={tab === 'galeria'} onPress={() => setTab('galeria')} />
+        <TabButton label={`📜 Úlohy${aktivnych ? ` (${aktivnych})` : ''}`} active={tab === 'ulohy'} onPress={() => setTab('ulohy')} />
+        <TabButton label="⚙ Nastavenia" active={tab === 'nastavenia' || tab === 'galeria'} onPress={() => setTab('nastavenia')} />
       </SafeAreaView>
 
-      <TaskForm
-        visible={formOpen}
-        onClose={() => setFormOpen(false)}
-        onSave={(input) => {
-          act((d, t) => addTask(d, input, t));
-          setFormOpen(false);
+      <UlohaForm
+        visible={form}
+        onZavri={() => setForm(false)}
+        onUloz={(n) => {
+          haptika('ok');
+          act((d, t) => pridajUlohu(d, n, t));
+          setForm(false);
+          setSprava('V teráriu pribudlo vajíčko. Vyliahne sa pri prvom ▶ Začínam.');
         }}
       />
-      {data.pet && (
-        <StartTimer
-          task={timerTask}
-          seed={data.pet.seed}
-          petName={data.pet.name}
-          onClose={() => setTimerTask(null)}
-          onDone={(id) => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            act((d, t) => completeTask(d, id, t));
-            setTimerTask(null);
-          }}
-        />
-      )}
+      <KartaJasterice uloha={uloha} hrob={hrob} data={data} now={now} onZavri={() => setKarta(null)} akcie={akcie} />
+      <Zacinam
+        beh={beh}
+        onZavri={() => setBeh(null)}
+        onHotovo={(b) => {
+          const u = dataRef.current?.ulohy.find((x) => x.id === b.ulohaId);
+          if (u) akcie.onHotovo(u, b.podId);
+          setBeh(null);
+        }}
+      />
     </SafeAreaView>
-  );
-}
-
-function Home({
-  data,
-  now,
-  onAdd,
-  onStart,
-  onDone,
-  onDelete,
-}: {
-  data: AppData;
-  now: number;
-  onAdd: () => void;
-  onStart: (t: Task) => void;
-  onDone: (t: Task) => void;
-  onDelete: (t: Task) => void;
-}) {
-  const pet = data.pet!;
-  const health = healthAt(pet, data.tasks, now);
-  const mood = moodFor(health);
-  const sleeping = isSleepingHour(now) && mood !== 'duch';
-  const open = data.tasks.filter((t) => t.doneAt === undefined).sort((a, b) => a.due - b.due);
-  const startOfDay = new Date(now);
-  startOfDay.setHours(0, 0, 0, 0);
-  const doneToday = data.tasks.filter((t) => t.doneAt !== undefined && t.doneAt >= startOfDay.getTime());
-
-  return (
-    <View style={{ flex: 1 }}>
-      <ScrollView contentContainerStyle={s.wrap}>
-        <View style={s.header}>
-          <Text style={s.name}>{pet.name}</Text>
-          <Text style={s.age}>{formatAge(pet.bornAt, now)}</Text>
-        </View>
-
-        <View style={s.bubble}>
-          <Text style={s.bubbleText}>{speech(pet, data.tasks, mood, sleeping, now)}</Text>
-        </View>
-        <View style={s.petWrap}>
-          <PetView seed={pet.seed} mood={mood} sleeping={sleeping} />
-        </View>
-
-        <View style={s.healthRow}>
-          <Text style={s.healthLabel}>Zdravie</Text>
-          <Text style={[s.healthLabel, { color: healthColor(health) }]}>{Math.ceil(health)} %</Text>
-        </View>
-        <View style={s.healthTrack}>
-          <View style={[s.healthFill, { width: `${Math.max(2, health)}%`, backgroundColor: healthColor(health) }]} />
-        </View>
-
-        <Text style={s.section}>Úlohy {open.length > 0 && <Text style={s.sectionN}>({open.length})</Text>}</Text>
-        {open.length === 0 && <Text style={s.empty}>Žiadne úlohy. {pet.name} je z toho nervózne — pridaj aspoň jednu.</Text>}
-        {open.map((t) => (
-          <TaskCard key={t.id} task={t} now={now} onStart={onStart} onDone={onDone} onDelete={onDelete} />
-        ))}
-
-        {doneToday.length > 0 && (
-          <>
-            <Text style={[s.section, { fontSize: 16 }]}>Dnes hotové ✓ {doneToday.length}</Text>
-            {doneToday.map((t) => (
-              <Text key={t.id} style={s.doneItem}>✓ {t.what}</Text>
-            ))}
-          </>
-        )}
-      </ScrollView>
-
-      <Pressable style={s.fab} onPress={onAdd}>
-        <Text style={s.fabText}>＋ Nová úloha</Text>
-      </Pressable>
-    </View>
-  );
-}
-
-function TaskCard({
-  task,
-  now,
-  onStart,
-  onDone,
-  onDelete,
-}: {
-  task: Task;
-  now: number;
-  onStart: (t: Task) => void;
-  onDone: (t: Task) => void;
-  onDelete: (t: Task) => void;
-}) {
-  const late = isOverdue(task, now);
-  const cat = CATEGORIES.find((c) => c.id === task.category);
-  return (
-    <Pressable onLongPress={() => onDelete(task)} style={[s.task, late && s.taskLate]}>
-      <View style={{ flexDirection: 'row', alignItems: 'flex-start', gap: 10 }}>
-        <Text style={{ fontSize: 22 }}>{cat?.emoji}</Text>
-        <View style={{ flex: 1 }}>
-          {task.when ? <Text style={s.taskWhen}>Keď {task.when} →</Text> : null}
-          <Text style={s.taskWhat}>{task.what}</Text>
-          <Text style={[s.taskDue, late && { color: C.bad, fontWeight: '700' }]}>
-            {late ? formatLate(task.due, now) : formatDue(task.due, now)}
-            {task.startedAt ? ' · začaté ✓' : ''}
-          </Text>
-        </View>
-      </View>
-      <View style={s.taskBtns}>
-        {!task.startedAt && (
-          <Pressable style={[s.smallBtn, s.smallBtnPrimary]} onPress={() => onStart(task)}>
-            <Text style={[s.smallBtnText, { color: '#fff' }]}>▶ Začínam</Text>
-          </Pressable>
-        )}
-        <Pressable style={s.smallBtn} onPress={() => onDone(task)}>
-          <Text style={s.smallBtnText}>✓ Hotovo</Text>
-        </Pressable>
-      </View>
-    </Pressable>
-  );
-}
-
-function HatchScreen({ data, onHatch }: { data: AppData; onHatch: (name: string) => void }) {
-  const dead = data.pet?.diedAt !== undefined ? data.pet : null;
-  const [name, setName] = useState(() => PET_NAMES[Math.floor(Math.random() * PET_NAMES.length)]);
-  return (
-    <ScrollView contentContainerStyle={[s.wrap, { alignItems: 'center', paddingTop: 40 }]} keyboardShouldPersistTaps="handled">
-      {dead ? (
-        <>
-          <PetView seed={dead.seed} mood="duch" size={180} />
-          <Text style={[s.name, { textAlign: 'center' }]}>{dead.name} zomrelo 🕯️</Text>
-          <Text style={[s.empty, { textAlign: 'center' }]}>
-            Zomrelo na: {causeOfDeath(data.tasks, dead.diedAt!)}.{'\n'}Dostane miesto na cintoríne.
-          </Text>
-        </>
-      ) : (
-        <>
-          <EggView size={180} />
-          <Text style={[s.name, { textAlign: 'center' }]}>Máš vajíčko</Text>
-          <Text style={[s.empty, { textAlign: 'center' }]}>
-            Vyliahne sa z neho zvieratko, ktoré žije z tvojich splnených úloh. Keď 5 dní nič nespravíš, zomrie.
-          </Text>
-        </>
-      )}
-      <Text style={[s.section, { alignSelf: 'stretch' }]}>Meno {dead ? 'nového ' : ''}zvieratka</Text>
-      <TextInput style={s.input} value={name} onChangeText={setName} maxLength={20} />
-      <Pressable style={[s.bigBtn, { alignSelf: 'stretch' }]} onPress={() => onHatch(name)}>
-        <Text style={s.fabText}>{dead ? '🥚 Pochovať a vyliahnuť nové' : '🥚 Vyliahnuť'}</Text>
-      </Pressable>
-    </ScrollView>
   );
 }
 
 function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
-    <Pressable onPress={onPress} style={s.tabBtn}>
-      <Text style={[s.tabText, active && { color: C.accentDark }]}>{label}</Text>
+    <Pressable onPress={onPress} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: active }}>
+      <Text style={[s.tabText, active && { color: UI.akcent, fontWeight: '800' }]}>{label}</Text>
     </Pressable>
   );
 }
 
 const s = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: C.bg },
-  wrap: { padding: 20, paddingBottom: 120 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
-  name: { fontSize: 30, fontWeight: '800', color: C.ink, marginTop: 8 },
-  age: { fontSize: 14, color: C.soft },
-  bubble: {
-    alignSelf: 'center',
-    backgroundColor: C.card,
-    borderRadius: 18,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: C.line,
-    maxWidth: '92%',
-  },
-  bubbleText: { fontSize: 15, color: C.ink, textAlign: 'center', lineHeight: 21 },
-  petWrap: { alignItems: 'center', marginTop: 6 },
-  healthRow: { flexDirection: 'row', justifyContent: 'space-between', marginTop: 8 },
-  healthLabel: { fontSize: 14, fontWeight: '700', color: C.ink },
-  healthTrack: { height: 14, backgroundColor: C.line, borderRadius: 7, overflow: 'hidden', marginTop: 6 },
-  healthFill: { height: '100%', borderRadius: 7 },
-  section: { fontSize: 20, fontWeight: '800', color: C.ink, marginTop: 26, marginBottom: 10 },
-  sectionN: { color: C.soft, fontWeight: '600' },
-  empty: { fontSize: 15, color: C.soft, lineHeight: 21, marginVertical: 8 },
-  task: { backgroundColor: C.card, borderRadius: 18, padding: 14, marginBottom: 10, borderWidth: 1, borderColor: C.line },
-  taskLate: { borderColor: C.bad, backgroundColor: '#FFF1EF' },
-  taskWhen: { fontSize: 13, color: C.soft },
-  taskWhat: { fontSize: 17, fontWeight: '700', color: C.ink, marginTop: 1 },
-  taskDue: { fontSize: 13, color: C.soft, marginTop: 4 },
-  taskBtns: { flexDirection: 'row', gap: 8, marginTop: 12 },
-  smallBtn: { flex: 1, paddingVertical: 10, borderRadius: 12, alignItems: 'center', backgroundColor: C.bg, borderWidth: 1, borderColor: C.line },
-  smallBtnPrimary: { backgroundColor: C.accent, borderColor: C.accent },
-  smallBtnText: { fontSize: 15, fontWeight: '800', color: C.ink },
-  doneItem: { fontSize: 14, color: C.soft, marginBottom: 4, textDecorationLine: 'line-through' },
-  fab: {
-    position: 'absolute',
-    bottom: 16,
-    left: 20,
-    right: 20,
-    backgroundColor: C.accent,
-    borderRadius: 20,
-    paddingVertical: 16,
-    alignItems: 'center',
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 3 },
-  },
-  fabText: { color: '#fff', fontSize: 17, fontWeight: '800' },
-  bigBtn: { backgroundColor: C.accent, borderRadius: 20, paddingVertical: 16, alignItems: 'center', marginTop: 16 },
-  input: {
-    alignSelf: 'stretch',
-    backgroundColor: C.card,
-    borderRadius: 14,
-    borderWidth: 1,
-    borderColor: C.line,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    fontSize: 17,
-    color: C.ink,
-  },
-  tabs: { flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line },
-  tabBtn: { flex: 1, paddingVertical: 14, alignItems: 'center' },
-  tabText: { fontSize: 15, fontWeight: '700', color: C.soft },
+  screen: { flex: 1, backgroundColor: UI.pozadie },
+  tabs: { flexDirection: 'row', backgroundColor: UI.karta, borderTopWidth: 2, borderTopColor: UI.olovo },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 14, minHeight: 48 },
+  tabText: { color: UI.textTichy, fontSize: 14, fontWeight: '600' },
+  prekryv: { position: 'absolute', left: 0, right: 0, bottom: 16, alignItems: 'center', paddingHorizontal: 16 },
+  prazdne: { backgroundColor: 'rgba(18,18,24,0.88)', borderRadius: 16, borderWidth: 2, borderColor: UI.olovo, padding: 16, alignSelf: 'stretch', marginTop: 10 },
+  toast: { position: 'absolute', left: 12, right: 12, top: 12, backgroundColor: UI.karta, borderRadius: 14, borderWidth: 2, borderColor: UI.akcent, padding: 12 },
 });

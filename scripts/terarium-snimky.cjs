@@ -19,8 +19,14 @@ const { extname, join } = require('node:path');
   const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: 1 });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // 5 začatých úloh z v1 → po migrácii 5 vyliahnutých jašteríc
+  const t = Date.now();
+  const v1 = { version: 1, pet: null, log: [], graveyard: [], tasks: ['A', 'B', 'C', 'D', 'E'].map((x) => ({ id: x, when: '', what: x, category: 'skola', due: t + 86400000, createdAt: t, startedAt: t })) };
+  await page.addInitScript((raw) => { if (!localStorage.getItem('zvieratka:v1')) localStorage.setItem('zvieratka:v1', raw); }, JSON.stringify(v1));
   await page.goto(`http://localhost:${port}/`);
   await page.getByText('🦎 Terárium').first().click({ timeout: 20000 });
+  await page.getByText('ťukni a zmizne').first().click({ timeout: 20000 });
+  await page.getByText('🧪').first().click({ timeout: 20000 });
   const shots = [];
   const fps = [];
   const snimka = async (popis) => {

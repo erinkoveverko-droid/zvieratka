@@ -1,20 +1,20 @@
-// Fáza 3: terárium — 5 jašteríc žije (chôdza, nohy, vlnenie, správanie, deň/noc).
+// Terárium: jašterice Erikových úloh žijú (Fáza 3 pohyb, Fáza 4 skutočné dáta: vajíčka, teplota, vek, mŕtve).
 // Slučka cez setTimeout: 30 FPS pri pohybe, 10 FPS v pokoji, na pozadí stop.
-// Ovládače dole sú testovacie (čas, teplota, vek, spánok), kým nie je Fáza 4.
+// 🧪 = testovacie ovládače z Fázy 3 (čas, spánok, teplota, vek) + FPS.
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { AppState, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { Canvas, Picture, Skia, createPicture, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
-import { makeJasterica } from '../creature/lizard';
-import { makeSvet, makeZviera, krokTerarium, cielFps, type Svet, type Zviera, type Cinnost, type Okolie } from '../creature/behavior';
+import { makeJasterica, type Jasterica } from '../creature/lizard';
+import { makeSvet, makeZviera, krokTerarium, cielFps, miestoVajicka, type Svet, type Zviera, type Cinnost, type Okolie } from '../creature/behavior';
 import { napozuj } from '../creature/motion';
 import { makeFpsMeter } from '../creature/chain';
 import { kresliJastericu, kresliTien, skloObrazok } from '../render/jasterica';
-import { denNoc } from '../logic/dennoc';
+import { denNoc, type Rozvrh } from '../logic/dennoc';
+import { paleta } from '../art/palettes';
 import { rng } from '../logic/random';
 import { smer } from '../art/ui';
 
 const UI = smer();
-const SEMIENKA = [4101, 7723, 9182, 1337, 5550];
 const SIRKA_SVETA = 540; // jednotky jašterice na šírku obrazovky
 
 const POPIS: Record<Cinnost, string> = {
@@ -23,13 +23,57 @@ const POPIS: Record<Cinnost, string> = {
 };
 
 type Cas = 'teraz' | 'den' | 'noc';
-type Nastavenie = { cas: Cas; teplota: number; vek: number; spanok: number };
+type Nastavenie = { test: boolean; cas: Cas; teplota: number; vek: number; spanok: number };
 
-function okolie(n: Nastavenie): Okolie {
-  if (n.cas === 'den') return { noc: false, svetlo: 1, ospalost: Math.max(0, (7.5 - n.spanok) / 3.5) * 0.9 };
-  if (n.cas === 'noc') return { noc: true, svetlo: 0, ospalost: 1 };
-  const d = denNoc(new Date(), undefined, null, n.spanok === 8 ? undefined : n.spanok);
+export type Obyvatel = { kluc: string; seed: number; stav: 'zive' | 'vajicko' | 'mrtve'; teplota: number; vek: number };
+export type TerariumProps = {
+  obyvatelia: Obyvatel[];
+  rozvrh: Rozvrh;
+  vstalO: number | null;
+  onTuk?: (kluc: string) => void;
+};
+
+function okolie(n: Nastavenie, rozvrh: Rozvrh, vstalO: number | null): Okolie {
+  if (n.test && n.cas === 'den') return { noc: false, svetlo: 1, ospalost: Math.max(0, (7.5 - n.spanok) / 3.5) * 0.9 };
+  if (n.test && n.cas === 'noc') return { noc: true, svetlo: 0, ospalost: 1 };
+  const d = denNoc(new Date(), rozvrh, vstalO ? new Date(vstalO) : null, n.test && n.spanok !== 8 ? n.spanok : undefined);
   return { noc: d.noc, svetlo: d.svetlo, ospalost: d.ospalost };
+}
+
+/** Jašterica zo semienka sa generuje raz (≈30 ms) a kešuje. */
+const kesJasteric = new Map<number, Jasterica>();
+function jastericaZo(seed: number): Jasterica {
+  let j = kesJasteric.get(seed);
+  if (!j) { j = makeJasterica(seed); kesJasteric.set(seed, j); }
+  return j;
+}
+const q = (x: number) => Math.round(x * 20) / 20; // textúra sa prepočíta len po krokoch 0,05
+
+/** Sklenené vajíčko vo farbách budúcej jašterice (svetlé sklo, aby bolo vidno aj v tme). */
+function kresliVajicko(c: SkCanvas, x: number, y: number, seed: number) {
+  const pal = paleta(jastericaZo(seed).genom.paletaId);
+  const [zaklad, vzor, , svetle] = pal?.sklo ?? ['#c9b98f', '#8a6d3b', '#000', '#f3ead2'];
+  const p = Skia.Paint();
+  p.setAntiAlias(true);
+  p.setColor(Skia.Color('rgba(0,0,0,0.45)'));
+  c.drawOval(Skia.XYWHRect(x - 18, y - 22, 44, 56), p);
+  const r = Skia.XYWHRect(x - 22, y - 29, 44, 58);
+  p.setShader(Skia.Shader.MakeRadialGradient({ x: x - 7, y: y - 12 }, 40, [Skia.Color('#fffaf0'), Skia.Color(svetle), Skia.Color(zaklad)], [0, 0.45, 1], 0));
+  c.drawOval(r, p);
+  p.setShader(null);
+  p.setColor(Skia.Color(vzor));
+  const rr = rng(seed);
+  for (let i = 0; i < 6; i++) c.drawCircle(x - 12 + rr() * 24, y - 16 + rr() * 34, 2.5 + rr() * 3.5, p);
+  const o = Skia.Paint();
+  o.setAntiAlias(true);
+  o.setStyle(1);
+  o.setStrokeWidth(3);
+  o.setColor(Skia.Color(UI.olovo));
+  c.drawOval(r, o);
+  c.drawLine(x - 21, y + 3, x + 21, y - 4, o);
+  o.setStrokeWidth(1.5);
+  o.setColor(Skia.Color('rgba(255,240,200,0.5)'));
+  c.drawOval(Skia.XYWHRect(x - 25, y - 32, 50, 64), o);
 }
 
 function kresliPozadie(svet: Svet): SkPicture {
@@ -119,33 +163,70 @@ function kresliLampu(c: SkCanvas, svet: Svet, svetlo: number) {
   c.drawCircle(L.x, L.y, L.r * 1.6, p);
 }
 
-export default function TerariumScreen() {
+export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk }: TerariumProps) {
   const [rozmer, setRozmer] = useState<{ w: number; h: number } | null>(null);
   const [pic, setPic] = useState<SkPicture | null>(null);
   const [stat, setStat] = useState({ fps: 0, ms: 0, ciel: 30 });
   const [zoznam, setZoznam] = useState<string[]>([]);
-  const [nast, setNast] = useState<Nastavenie>({ cas: 'teraz', teplota: 0.6, vek: 0, spanok: 8 });
+  const [nast, setNast] = useState<Nastavenie>({ test: false, cas: 'teraz', teplota: 0.6, vek: 0, spanok: 8 });
   const nastRef = useRef(nast);
   nastRef.current = nast;
+  const denRef = useRef({ rozvrh, vstalO });
+  denRef.current = { rozvrh, vstalO };
   const aktivna = useRef(AppState.currentState === 'active');
 
   const mierka = rozmer ? rozmer.w / SIRKA_SVETA : 1;
   const svet = useMemo(() => (rozmer ? makeSvet(SIRKA_SVETA, rozmer.h / mierka) : null), [rozmer, mierka]);
-  const zvierata = useMemo(
-    () => (svet ? SEMIENKA.map((s, i) => makeZviera(i, makeJasterica(s), svet, s)) : []),
-    [svet],
-  );
   const pozadie = useMemo(() => (svet ? kresliPozadie(svet) : null), [svet]);
-  const textury = useMemo<(SkImage | null)[]>(
-    () => zvierata.map((z) => skloObrazok(z.j, nast.teplota, nast.vek)),
-    [zvierata, nast.teplota, nast.vek],
-  );
+
+  // Živé zvieratá prežívajú zmeny dát (kľúč = úloha + semienko), nové sa liahnu na mieste vajíčka.
+  const zvRef = useRef(new Map<string, Zviera>());
+  const scena = useMemo(() => {
+    if (!svet) return { zive: [] as Zviera[], mrtve: [] as Zviera[], vajicka: [] as { kluc: string; seed: number; x: number; y: number }[], kluce: new Map<Zviera, string>() };
+    const stare = zvRef.current;
+    const nove = new Map<string, Zviera>();
+    const kluce = new Map<Zviera, string>();
+    const zive: Zviera[] = [], mrtve: Zviera[] = [];
+    const vajicka: { kluc: string; seed: number; x: number; y: number }[] = [];
+    obyvatelia.forEach((o, i) => {
+      const id = `${o.kluc}:${o.seed}`;
+      if (o.stav === 'vajicko') { vajicka.push({ kluc: o.kluc, seed: o.seed, ...miestoVajicka(o.seed, svet) }); return; }
+      let z = stare.get(id);
+      if (!z) z = makeZviera(i, jastericaZo(o.seed), svet, o.seed, o.teplota, o.vek, miestoVajicka(o.seed, svet));
+      z.teplota = o.teplota;
+      z.vek = o.vek;
+      if (o.stav === 'mrtve') { z.oci = 0; z.zivanie = -1; mrtve.push(z); } else zive.push(z);
+      nove.set(id, z);
+      kluce.set(z, o.kluc);
+    });
+    zvRef.current = nove;
+    return { zive, mrtve, vajicka, kluce };
+  }, [svet, obyvatelia]);
+  const scenaRef = useRef(scena);
+  scenaRef.current = scena;
+
+  // Textúry skla podľa teploty a veku (v teste prebije posuvník), kešované po krokoch 0,05.
+  const texKes = useRef(new Map<string, SkImage | null>());
+  const textury = useMemo(() => {
+    const m = new Map<Zviera, SkImage | null>();
+    for (const z of [...scena.zive, ...scena.mrtve]) {
+      const mrtva = scena.mrtve.includes(z);
+      const t = mrtva ? 0 : q(nast.test ? nast.teplota : z.teplota);
+      const v = mrtva ? 1 : q(nast.test ? nast.vek : z.vek);
+      const k = `${z.j.genom.seed}:${t}:${v}`;
+      if (!texKes.current.has(k)) texKes.current.set(k, skloObrazok(z.j, t, v));
+      m.set(z, texKes.current.get(k) ?? null);
+    }
+    if (texKes.current.size > 80) texKes.current.clear();
+    return m;
+  }, [scena, nast.test, nast.teplota, nast.vek]);
   const texRef = useRef(textury);
   texRef.current = textury;
 
   useEffect(() => {
-    zvierata.forEach((z) => { z.teplota = nast.teplota; z.vek = nast.vek; });
-  }, [zvierata, nast.teplota, nast.vek]);
+    if (!nast.test) return;
+    scena.zive.forEach((z) => { z.teplota = nast.teplota; z.vek = nast.vek; });
+  }, [scena, nast.test, nast.teplota, nast.vek]);
 
   useEffect(() => {
     if (!svet || !pozadie) return;
@@ -155,7 +236,7 @@ export default function TerariumScreen() {
     let next = last;
     let praca = 0, pocet = 0, lastStat = last;
     let fps = 30;
-    let ok = okolie(nastRef.current);
+    let ok = okolie(nastRef.current, denRef.current.rozvrh, denRef.current.vstalO);
     let okT = 0;
     const tienFarba = Skia.Paint();
     tienFarba.setAntiAlias(true);
@@ -168,8 +249,9 @@ export default function TerariumScreen() {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const t0 = Date.now();
-      if (now - okT > 5000 || nastRef.current.cas !== 'teraz') { ok = okolie(nastRef.current); okT = now; }
-      const hybe = krokTerarium(zvierata, svet, ok, dt);
+      if (now - okT > 5000 || nastRef.current.test) { ok = okolie(nastRef.current, denRef.current.rozvrh, denRef.current.vstalO); okT = now; }
+      const { zive, mrtve, vajicka } = scenaRef.current;
+      const hybe = krokTerarium(zive, svet, ok, dt);
       fps = cielFps(hybe);
       const tex = texRef.current;
       setPic(createPicture((c) => {
@@ -177,12 +259,13 @@ export default function TerariumScreen() {
         c.scale(mierka, mierka);
         c.drawPicture(pozadie);
         kresliLampu(c, svet, ok.svetlo);
-        const kostry = zvierata.map((z) => napozuj(z.j.kostra, z.telo));
-        // tiene všetkých naraz do jednej vrstvy s jedným rozmazaním (lacnejšie než blur na každý kus)
+        for (const v of vajicka) kresliVajicko(c, v.x, v.y, v.seed);
+        const vsetky = [...mrtve, ...zive];
+        const kostry = vsetky.map((z) => napozuj(z.j.kostra, z.telo));
         // ostrý tieň bez rozmazania (blur na každom snímku je drahý, hlavne bez GPU)
         kostry.forEach((k) => kresliTien(c, k, tienFarba));
-        zvierata.forEach((z, i) => {
-          const img = tex[i];
+        vsetky.forEach((z, i) => {
+          const img = tex.get(z);
           if (!img) return;
           kresliJastericu(c, z.j, img, z.teplota, z.vek, kostry[i], { oci: z.oci, zivanie: z.zivanie, bezTiena: true });
         });
@@ -198,8 +281,10 @@ export default function TerariumScreen() {
       pocet++;
       const f = meter(now);
       if (now - lastStat >= 1000) {
-        setStat({ fps: f, ms: praca / Math.max(1, pocet), ciel: fps });
-        setZoznam(zvierata.map((z) => `${z.j.genom.meno}: ${POPIS[z.cinnost]}`));
+        if (nastRef.current.test) {
+          setStat({ fps: f, ms: praca / Math.max(1, pocet), ciel: fps });
+          setZoznam(zive.map((z) => `${z.j.genom.meno}: ${POPIS[z.cinnost]}`));
+        }
         praca = 0; pocet = 0; lastStat = now;
       }
       next += 1000 / fps;
@@ -219,11 +304,29 @@ export default function TerariumScreen() {
     });
     if (aktivna.current) start();
     return () => { sub.remove(); if (timer) clearTimeout(timer); };
-  }, [svet, pozadie, zvierata, mierka]);
+  }, [svet, pozadie, mierka]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (!rozmer || rozmer.w !== width || rozmer.h !== height) setRozmer({ w: width, h: height });
+  };
+  /** Ťuk: najbližšia jašterica (ktorýkoľvek bod chrbtice) alebo vajíčko do ~40 jednotiek. */
+  const tuk = (e: GestureResponderEvent) => {
+    if (!onTuk) return;
+    const x = e.nativeEvent.locationX / mierka, y = e.nativeEvent.locationY / mierka;
+    let naj: string | null = null, d = 40;
+    const { zive, mrtve, vajicka, kluce } = scenaRef.current;
+    for (const z of [...zive, ...mrtve]) {
+      for (let i = 0; i < z.telo.px.length; i++) {
+        const dd = Math.hypot(z.telo.px[i] - x, z.telo.py[i] - y);
+        if (dd < d) { d = dd; naj = kluce.get(z) ?? null; }
+      }
+    }
+    for (const v of vajicka) {
+      const dd = Math.hypot(v.x - x, v.y - y);
+      if (dd < d) { d = dd; naj = v.kluc; }
+    }
+    if (naj) onTuk(naj);
   };
   const chip = (label: string, aktivny: boolean, fn: () => void) => (
     <Pressable key={label} onPress={fn} style={[s.chip, aktivny && s.chipOn]}>
@@ -234,31 +337,38 @@ export default function TerariumScreen() {
 
   return (
     <View style={s.wrap}>
-      <View style={s.plocha} onLayout={onLayout}>
-        {rozmer && <Canvas style={StyleSheet.absoluteFill}>{pic && <Picture picture={pic} />}</Canvas>}
+      <Pressable style={s.plocha} onLayout={onLayout} onPress={tuk} accessibilityLabel="Terárium">
+        {rozmer && <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">{pic && <Picture picture={pic} />}</Canvas>}
+      </Pressable>
+      {nast.test && (
         <View style={s.badge} pointerEvents="none">
           <Text style={s.badgeText} testID="fps">
             {stat.fps.toFixed(1)} FPS (cieľ {stat.ciel}) · {stat.ms.toFixed(1)} ms
           </Text>
-          {zoznam.map((t) => <Text key={t} style={s.zoznam}>{t}</Text>)}
+          {zoznam.map((t, i) => <Text key={i} style={s.zoznam}>{t}</Text>)}
         </View>
-      </View>
-      <View style={s.panel}>
-        <View style={s.riadok}>
-          {chip('Teraz', nast.cas === 'teraz', () => nastav({ cas: 'teraz' }))}
-          {chip('Deň', nast.cas === 'den', () => nastav({ cas: 'den' }))}
-          {chip('Noc', nast.cas === 'noc', () => nastav({ cas: 'noc' }))}
-          {chip('Spal 8 h', nast.spanok === 8, () => nastav({ spanok: 8 }))}
-          {chip('Spal 5 h', nast.spanok === 5, () => nastav({ spanok: 5 }))}
+      )}
+      <Pressable onPress={() => nastav({ test: !nast.test })} style={s.test} accessibilityLabel="Testovacie ovládače">
+        <Text style={{ fontSize: 16 }}>🧪</Text>
+      </Pressable>
+      {nast.test && (
+        <View style={s.panel}>
+          <View style={s.riadok}>
+            {chip('Teraz', nast.cas === 'teraz', () => nastav({ cas: 'teraz' }))}
+            {chip('Deň', nast.cas === 'den', () => nastav({ cas: 'den' }))}
+            {chip('Noc', nast.cas === 'noc', () => nastav({ cas: 'noc' }))}
+            {chip('Spal 8 h', nast.spanok === 8, () => nastav({ spanok: 8 }))}
+            {chip('Spal 5 h', nast.spanok === 5, () => nastav({ spanok: 5 }))}
+          </View>
+          <View style={s.riadok}>
+            {chip('Studené', nast.teplota === 0.15, () => nastav({ teplota: 0.15 }))}
+            {chip('Zdravé', nast.teplota === 0.6, () => nastav({ teplota: 0.6 }))}
+            {chip('Horúce', nast.teplota === 0.95, () => nastav({ teplota: 0.95 }))}
+            {chip('Mladé', nast.vek === 0, () => nastav({ vek: 0 }))}
+            {chip('Staré', nast.vek === 0.9, () => nastav({ vek: 0.9 }))}
+          </View>
         </View>
-        <View style={s.riadok}>
-          {chip('Studené', nast.teplota === 0.15, () => nastav({ teplota: 0.15 }))}
-          {chip('Zdravé', nast.teplota === 0.6, () => nastav({ teplota: 0.6 }))}
-          {chip('Horúce', nast.teplota === 0.95, () => nastav({ teplota: 0.95 }))}
-          {chip('Mladé', nast.vek === 0, () => nastav({ vek: 0 }))}
-          {chip('Staré', nast.vek === 0.9, () => nastav({ vek: 0.9 }))}
-        </View>
-      </View>
+      )}
     </View>
   );
 }
@@ -269,6 +379,7 @@ const s = StyleSheet.create({
   badge: { position: 'absolute', top: 6, left: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { color: '#fff', fontSize: 11, fontVariant: ['tabular-nums'] },
   zoznam: { color: UI.textTichy, fontSize: 10 },
+  test: { position: 'absolute', top: 6, right: 6, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   panel: { backgroundColor: UI.karta, paddingVertical: 6, paddingHorizontal: 6, gap: 6 },
   riadok: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 14, borderWidth: 1.5, borderColor: UI.olovo, backgroundColor: UI.pozadie },

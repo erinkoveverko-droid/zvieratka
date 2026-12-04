@@ -17,8 +17,15 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 
 ### Fáza 3
 - [ ] Tab „🦎 Terárium“ 10 minút: vyzerá 5 jašteríc živo a prirodzene (chôdza, nohy, chvost, pauzy, vyhrievanie pod lampou, okukovanie, útek)? Koľko % batérie? (cieľ ≤ ~2 % / 10 min). Vľavo hore FPS (cieľ 30, v pokoji 10).
-- [ ] Ovládače dole: **Noc** → idú spať ku kôre a zavrú oči; **Spal 5 h** → viac pauz a zívania (ružové ústa); **Studené**/**Staré** → pomalé a sivé.
+- [ ] Ovládače (od Fázy 4 schované pod 🧪 vpravo hore): **Noc** → idú spať ku kôre a zavrú oči; **Spal 5 h** → viac pauz a zívania (ružové ústa); **Studené**/**Staré** → pomalé a sivé.
 - [ ] Ak je FPS na mobile ≥ 30 aj s rezervou, môžeme vrátiť rozmazané tiene (pozri voľbu „Tiene“).
+
+### Fáza 4
+- [ ] **Migrácia:** po aktualizácii otvor appku. Hore má byť „Dáta z v1 som preniesol…“. V Úlohách skontroluj, či sú tam všetky tvoje nesplnené úlohy s termínmi (začaté = 🦎 jašterica, nezačaté = 🥚 vajíčko). Cintorín v1 je v Nastaveniach. Ak niečo chýba, napíš — v1 dáta ostali v pôvodnom kľúči aj v zálohe, nič sa nezmazalo.
+- [ ] **Celý cyklus:** + Nová úloha → v teráriu vajíčko → ťuk na vajíčko (alebo v Úlohách) → ▶ Začínam (vyliahne sa, 2 min) → ✓ Hotovo → odíde na slobodu, trofej v Úlohách dole.
+- [ ] **Oblasť:** vytvor „gitara“ s podúlohami, na karte pridaj podúlohe termín, ▶/✓ pri podúlohe zohreje jaštericu.
+- [ ] **Nastavenia:** prestav si spánok po dňoch (±30 min). Ráno v teráriu tlačidlo „☀ Vstal som“. Skús list odpustenia (≥ 80 znakov) a dovolenku.
+- [ ] **Notifikácie:** chodia za konkrétne jašterice (meno v nadpise), v noci podľa tvojho spánku mlčia? Sedí tón?
 
 ## Voľby
 
@@ -111,3 +118,67 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 ### Fáza 3 – Veľkosť jašteríc a tab
 - ✅ Na šírku obrazovky sa zmestí ~3,5 dĺžky jašterice (`SIRKA_SVETA = 540`). Menšie číslo = väčšie jašterice.
 - ✅ Tab „🦎 Test“ (spike z Fázy 0) nahradil „🦎 Terárium“; ovládače dole (čas, spánok, teplota, vek) sú testovacie a zmiznú, keď to bude riadiť úloha.
+
+### Fáza 4 – Ako rýchlo chladne jašterica
+- **5 dní z plnej teploty na smrť + každý zmeškaný termín ½ navyše** (ako v1 zdravie).
+- 3 dni — prísnejšie, viac tlaku.
+- 7 dní — mäkšie, ale smrť skoro nehrozí.
+- ✅ **5 dní**: Erik v1 takto používal, migrácia potom sedí 1:1. Liahnutie = 85 % (≈ 32 °C), ▶ Začínam +15 %, hotová podúloha +35 % (neskoro +20 %), sedenie na oblasti +25 %.
+- Iná voľba: `src/logic/teplota.ts` (`ZIVOT_H`, bonusy).
+
+### Fáza 4 – Teplota na obrazovke
+- **°C (12 °C smrť … 38 °C žiari)** · percentá · len farba bez čísla.
+- ✅ **°C**: plán hovorí „teplota, nie percentá“; číslo je čitateľné, farba (oranžová → béžová → modrá) dopĺňa.
+- Iná voľba: `stupne()` v `teplota.ts`, `stavTeploty()` v `src/ulohy/spolocne.tsx`.
+
+### Fáza 4 – Starnutie
+- **Pod 40 % teploty starne, nevratne** (vek = najnižšia dosiahnutá teplota; pri 0 °C je stará a umiera).
+- Starne s časom života (každý týždeň trochu), nezávisle od teploty.
+- Starnutie sa po zohriatí vracia.
+- ✅ **Nevratné z chladu**: plán „zanedbávaná viditeľne starne, pred smrťou je stará“. Zohriata ostane staršia — zanedbanie je vidieť.
+- Iná voľba: `vekZTeploty`, `PRAH_STARNUTIA`.
+
+### Fáza 4 – Čo sa stane s úlohou, keď jej jašterica zomrie
+- **Úloha ostáva a dostane nové vajíčko** (vyliahne sa pri ďalšom ▶ Začínam); mŕtva leží v teráriu, kým ju nepochováš.
+- Úloha zmizne spolu s jaštericou.
+- Úloha ostáva bez jašterice.
+- ✅ **Nové vajíčko**: úloha stále existuje a „žiadna jašterica bez úlohy“ platí aj opačne. Pochovanie je zatiaľ tlačidlo na karte, prenesenie prstom príde vo Fáze 6.
+
+### Fáza 4 – Zrušenie úlohy
+- **Vajíčko zmizne; vyliahnutá jednorazová odíde bez trofeje; oblasť sa „uzavrie“ a jašterica odíde s trofejou** (s počtom hotových podúloh).
+- Zrušenie vyliahnutej = smrť (prísne, ale trestá aj rozumné zrušenie).
+- Zrušenie vždy s trofejou (dá sa „podvádzať“).
+- ✅ Prvá možnosť: zrušiť sa dá vždy, ale trofej je len za dokončenie (oblasť nemá koniec, tak jej uzavretie je dokončenie).
+
+### Fáza 4 – List odpustenia
+- **Min. 80 znakov a 12 slov → 24 h od odoslania nikto nechladne a termíny neotravujú.** Bez limitu.
+- Odpustí celý kalendárny deň (aj hodiny pred listom).
+- Odpustí len najbližšiu noc.
+- ✅ 24 h od odoslania: jednoduché, deterministické (nedá sa spätne prepisovať už zapísané chladnutie). Jašterice odpovedia (5 reakcií, „prepáč“ si všimnú).
+- Iná voľba: `napisList` v `src/logic/ulohy.ts` (`MIN_LIST`, `MIN_SLOV`, dĺžka).
+
+### Fáza 4 – Oblasť: ▶ Začínam na celej oblasti
+- **Teplo za začiatok najviac raz za 2 h (sedenie), ✓ Sedenie +25 % raz za sedenie.**
+- Bez limitu (ťukaním sa dá „nahriať“).
+- Len cez podúlohy.
+- ✅ Sedenia s 2 h pauzou: gitara sa cvičí opakovane bez podúloh, ale ťukanie nič nedá.
+
+### Fáza 4 – v1 zviera pri migrácii
+- **Živé → „odišlo do dôchodku“ (Nastavenia, cintorín); mŕtve → hrob; cintorín v1 → hroby.** Nesplnené úlohy → jednorazové (začaté = vyliahnutá jašterica s teplotou z v1 zdravia, min. 30 %), hotové úlohy + log → archív (štatistiky).
+- v1 zviera sa stane jaštericou prvej úlohy.
+- v1 zviera sa zahodí.
+- ✅ Dôchodok: „žiadne jašterice bez úloh“, ale Erikova história ostáva. Surový v1 JSON ostáva v kľúči `zvieratka:v1` a kópia v `zvieratka:v1:zaloha` aj v dátach v2.
+
+### Fáza 4 – Obrazovky a taby
+- **3 taby: 🦎 Terárium · 📜 Úlohy · ⚙ Nastavenia** (štatistiky, cintorín a Galéria v Nastaveniach). v1 tab Štatistiky s grafom zrušený, čísla sú v Nastaveniach.
+- 4 taby (Štatistiky zvlášť).
+- ✅ 3 taby: plán chce terárium, úlohy, novú úlohu, nastavenia. Graf štatistík sa môže vrátiť vo Fáze 10.
+
+### Fáza 4 – Ráno „Vstal som“
+- **Tlačidlo v teráriu od 3 h pred do 5 h po plánovanom vstávaní, kým ho dnes neťukneš.** Zaznamenaný čas skráti noc v teráriu a spresní ospalosť.
+- Vždy viditeľné tlačidlo.
+- Notifikácia ráno.
+- ✅ Prvá: nevadí cez deň, ráno je po ruke.
+
+### Fáza 4 – Skilly ux-copy a frontend-design
+- ✅ Nepoužité (šetrenie tokenov): texty sú v tóne z plánu, UI drží smer „Kostolná noc“ z Fázy 1. Ak treba, prejdú vo Fáze 10 (leštenie).

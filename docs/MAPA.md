@@ -3,32 +3,34 @@
 Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na súbor.
 
 ## Koreň
-- `App.tsx` — v1 UI: domov (zviera + úlohy), štatistiky, modály; `commit()` = uloženie + preplánovanie notifikácií
+- `App.tsx` — taby Terárium / Úlohy / Nastavenia (+ Galéria z Nastavení), modály; `commit()` = uloženie + preplánovanie notifikácií
 - `index.ts` — vstup Expo
 - `app.json` — Expo konfigurácia (package `sk.erikharangozo.zvieratka`, plugin expo-notifications)
 - `CLAUDE.md`, `AGENTS.md` — pokyny pre Claude
 - `scripts/moodboard.ts` — generuje `docs/faza1/moodboard.html` z `src/art` (`npm run moodboard`)
 - `scripts/terarium-snimky.cjs` — zložený screenshot terária (deň/studené/noc) + FPS → `docs/faza3/terarium.jpg` (`npm run web:terarium`)
-- `scripts/web-screenshot.cjs` — Playwright: statický server nad `dist/`, klik na tab, screenshot + FPS / čas galérie (`npm run web:screenshot`, `npm run web:galeria`)
+- `scripts/web-screenshot.cjs` — Playwright: statický server nad `dist/`, kliky `A>B`, screenshot + FPS / čas galérie (`npm run web:screenshot`, `npm run web:galeria`)
+- `scripts/cyklus.cjs` — Playwright: v1 dáta → migrácia → nová úloha → liahnutie → hotovo, kontrola localStorage → `docs/faza4/cyklus.jpg` (`npm run web:cyklus`)
 - `public/` — pri web exporte sa sem kopíruje `canvaskit.wasm` (gitignore)
 - `.github/workflows/android-apk.yml` — build APK → release `najnovsia` (ignoruje zmeny len v docs/*.md)
 
 ## src/
-- `types.ts` — Task, Pet, Grave, LogEvent, AppData (v1)
-- `storage.ts` — AsyncStorage, kľúč `zvieratka:v1`
-- `notifications.ts` — kanál, povolenia, `rescheduleNotifications`
+- `model.ts` — dáta v2: Uloha (jednorazová/oblasť + podúlohy), Jasterica (seed, vajíčko/vyliahnutá, teplota, vek), Hrob, Trofej, Pauza, DataV2
+- `types.ts` — v1 typy (len pre migráciu) + kategórie
+- `storage.ts` — `nacitaj` (v2, inak migrácia v1; v1 kľúč sa nemaže, záloha `zvieratka:v1:zaloha`), `uloz`
+- `notifications.ts` — kanál, povolenia, `rescheduleNotifications` (plán z `logic/notifikacie.ts`)
 - `theme.ts` — farby + formátovanie dátumov
-- `logic/health.ts` — `healthAt`, `materialize`, nálady, konštanty (5 dní života)
-- `logic/actions.ts` — tick, hatch, addTask, startTask, completeTask, deleteTask, cleanup
-- `logic/notifyPlan.ts` — plán notifikácií na 7 dní, nočný kľud 23–8
-- `logic/appearance.ts` — vzhľad v1 zviera zo semienka, mená
-- `logic/speech.ts` — hlášky v bubline
-- `logic/dennoc.ts` — deň/noc podľa rozvrhu spánku (po dňoch), súmrak, ospalosť (`denNoc`, `TESTOVACI_ROZVRH`)
+- `logic/health.ts` — v1 zdravie (`healthAt`, `causeOfDeath`), už len pre migráciu
+- `logic/teplota.ts` — teplota = zdravie per jašterica (`teplotaAt`, `vekAt`, `kedyKlesne`, `zapis`, pauzy, °C, príčina smrti)
+- `logic/ulohy.ts` — akcie v2: `tik`, `pridajUlohu`, `zacni`, `hotovo`, `zrus`, podúlohy, `pochovaj`, `napisList`, dovolenka/choroba, `vstalSom`, `uprac`
+- `logic/migracia.ts` — `migrujV1` (v1 → v2), `jeV2`, `doplnV2`
+- `logic/notifikacie.ts` — plán notifikácií per jašterica na 7 dní, nočný kľud podľa rozvrhu (`mimoNoci`)
+- `logic/hlasky.ts` — čo jašterica hovorí na karte
+- `logic/dennoc.ts` — deň/noc podľa rozvrhu spánku (po dňoch), súmrak, ospalosť (`denNoc`, `koniecNoci`, `dnesneVstavanie`, `TESTOVACI_ROZVRH` = predvolený)
 - `logic/random.ts` — rng (mulberry32), newId
-- `components/PetView.tsx` — SVG zviera v1 + vajíčko
 - `creature/chain.ts` — spike: reťaz bodov (už nepoužívaná), `makeFpsMeter`, `shouldDraw`
 - `creature/motion.ts` — pohyb tela: `makeRig`, `makeTelo`, `krokTela` (chrbtica, nohy IK + kroky), `napozuj` → kostra na kreslenie
-- `creature/behavior.ts` — správanie v teráriu: `makeSvet`, `makeZviera`, `krokTerarium`, `tempo`, `cielFps`, `miestoNaSpanie`
+- `creature/behavior.ts` — správanie v teráriu: `makeSvet`, `makeZviera` (voliteľne na mieste), `miestoVajicka`, `krokTerarium`, `tempo`, `cielFps`, `miestoNaSpanie`
 - `creature/genome.ts` — gény tela, osobnosť (8 čŕt), meno, rodný list zo semienka (`makeGenom`)
 - `creature/skeleton.ts` — chrbtica (stavce), polomery, nohy+prsty, golier/hrebeň/ostne/rohy, oči (`makeKostra`)
 - `creature/pattern.ts` — Gray-Scott vzor kože na valci okolo tela (`makeVzor`, `vzorAt`)
@@ -36,20 +38,26 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature/lizard.ts` — `makeJasterica(seed)` = všetko dokopy + čas generovania
 - `render/jasterica.ts` — Skia (voliteľne napózovaná kostra + výraz: oči, zívanie; `kresliTien`): tieň, nohy, telo cez drawVertices (textúra na páse pozdĺž chrbtice), ozdoby, oči
 - `galeria/GaleriaScreen.tsx` — tab „🎨 Galéria“: 24 jašteríc na jednom plátne, posuvníky, detail; `GaleriaHost(.web).tsx` načíta Skiu
-- `terarium/TerariumScreen.tsx` — tab „🦎 Terárium“: 5 jašteríc žije, lampa/kamene/kôra, 30/10 FPS, testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
+- `terarium/TerariumScreen.tsx` — terárium: obyvatelia z dát (živé, vajíčka, mŕtve), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
 - `art/palettes.ts` — 21 paliet skla (reálne/vymyslené), `skloPri(farba, teplota, vek)`
 - `art/color.ts` — hex, mix, kontrast, sýtosť, šedá
 - `art/ui.ts` — smer UI „Kostolná noc“ (+ alternatívy), tvary, písmo
-- `components/TaskForm.tsx`, `StartTimer.tsx`, `StatsView.tsx` — modály/obrazovky v1
+- `ulohy/UlohyScreen.tsx` — zoznam úloh (jašterica, °C, termín, ▶), trofeje
+- `ulohy/UlohaForm.tsx` — nová úloha (jednorazová/oblasť), `VyberTerminu`
+- `ulohy/KartaJasterice.tsx` — karta: meno, hláška, teplota, vek, rodný list, povaha, podúlohy, zrušenie; hrob → Pochovať
+- `ulohy/Zacinam.tsx` — ▶ Začínam 2 min (aj liahnutie)
+- `ulohy/spolocne.tsx` — Tlacidlo, Cip, Karta, štýly „Kostolná noc“
+- `nastavenia/NastaveniaScreen.tsx` — spánok po dňoch, dovolenka/choroba, list odpustenia, cintorín, štatistiky, Galéria
 
 ## tests/
-- `logic.test.ts` — testy logiky v1 (`npm test`)
+- `ulohy.test.ts` — v2: vajíčko, liahnutie, chladnutie, smrť, trofej, oblasť, odpustenie, pauzy, nočný kľud, notifikácie, migrácia, úložisko, celý cyklus
 - `chain.test.ts` — testy reťaze, FPS metra
 - `palettes.test.ts` — palety, kontrasty, teplota/vek
 - `motion.test.ts` — IK, chrbtica, chôdza v pároch, 10 min simulácia, teplota/vek, noc, deň/noc
 - `creature.test.ts` — genóm, kostra, vzory, sklo, rýchlosť generovania
 
 ## docs/
+- `faza4/cyklus.jpg` — celý cyklus na webe (migrácia → vajíčko → liahnutie → hotovo, nastavenia)
 - `faza3/terarium.jpg` — deň, studené+staré, noc
 - `faza2/` — ukážky: galéria, veľkosti sklíčok, teplota/vek
 - `faza1/` — moodboard.html (artefakt „Terárium v skle“), náhľad, RESEARCH.md

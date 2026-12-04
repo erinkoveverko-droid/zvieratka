@@ -65,3 +65,21 @@ export function denNoc(now: Date, rozvrh: Rozvrh = TESTOVACI_ROZVRH, vstalO?: Da
   const ospalost = noc ? 1 : clamp01(Math.max(deficit * 0.9, vecer * 0.7));
   return { noc, svetlo, ospalost, spankuHodin: hodin };
 }
+
+/** Ak je čas t v noci podľa rozvrhu, vráti čas vstávania (koniec tej noci), inak null. Pre nočný kľud notifikácií. */
+export function koniecNoci(t: number, rozvrh: Rozvrh): number | null {
+  for (let k = -2; k <= 0; k++) {
+    const d0 = polnoc(new Date(t + k * DEN_MS));
+    const d1 = polnoc(new Date(d0 + DEN_MS * 1.5));
+    const od = d0 + rozvrh[denTyzdna(d0)].spanok * 60000;
+    const doM = d1 + rozvrh[denTyzdna(d1)].vstavanie * 60000;
+    if (t >= od && t < doM) return doM;
+  }
+  return null;
+}
+
+/** Dnešný plánovaný čas vstávania (ms). */
+export function dnesneVstavanie(now: number, rozvrh: Rozvrh): number {
+  const d0 = polnoc(new Date(now));
+  return d0 + rozvrh[denTyzdna(d0)].vstavanie * 60000;
+}

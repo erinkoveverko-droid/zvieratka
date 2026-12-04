@@ -55,11 +55,11 @@ export function makeSvet(w: number, h: number, seed = 7): Svet {
   return { w, h, kamene, lampa, ukryt };
 }
 
-export function makeZviera(id: number, j: Jasterica, svet: Svet, seed: number, teplota = 0.6, vek = 0): Zviera {
+export function makeZviera(id: number, j: Jasterica, svet: Svet, seed: number, teplota = 0.6, vek = 0, kde?: Bod): Zviera {
   const rnd = rng(seed ^ 0x7e1a);
   const rig = makeRig(j.kostra);
-  let x = 0, y = 0;
-  for (let p = 0; p < 50; p++) {
+  let x = kde?.x ?? 0, y = kde?.y ?? 0;
+  for (let p = 0; p < 50 && !kde; p++) {
     x = svet.w * (0.2 + 0.6 * rnd());
     y = svet.h * (0.2 + 0.6 * rnd());
     if (svet.kamene.every((k) => Math.hypot(k.x - x, k.y - y) > k.r + 40)) break;
@@ -69,6 +69,18 @@ export function makeZviera(id: number, j: Jasterica, svet: Svet, seed: number, t
     id, j, telo, cinnost: 'pauza', zostava: 0.5 + rnd() * 2, ciel: null, ciza: -1, zastavka: 0,
     pohlad: 0, pohladT: 1, zivanie: -1, oci: 1, teplota, vek, hybe: false, rnd,
   };
+}
+
+/** Miesto pre vajíčko zo semienka: mimo kameňov, lampy a úkrytu (deterministické). */
+export function miestoVajicka(seed: number, svet: Svet): Bod {
+  const r = rng(seed ^ 0x3a9);
+  let b = { x: svet.w / 2, y: svet.h / 2 };
+  for (let p = 0; p < 60; p++) {
+    b = { x: svet.w * (0.1 + 0.8 * r()), y: svet.h * (0.12 + 0.76 * r()) };
+    const volno = [...svet.kamene, svet.lampa, svet.ukryt].every((k) => Math.hypot(k.x - b.x, k.y - b.y) > k.r + 30);
+    if (volno) break;
+  }
+  return b;
 }
 
 /** Tempo 0–~1.2 z teploty, veku, ospalosti a lenivosti. */

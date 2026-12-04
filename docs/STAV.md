@@ -2,6 +2,14 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+## 4. 12. 2026 — Fáza 4 (úlohy ↔ jašterice)
+AUTO: Fáza 4 hotová → Fáza 5
+- **Hotové:** dáta v2 (`src/model.ts`), bezpečná migrácia v1 (`logic/migracia.ts`, `storage.ts`: v1 kľúč nedotknutý + záloha, pokazené v2 sa odloží), teplota/starnutie/smrť per jašterica (`logic/teplota.ts`), akcie (`logic/ulohy.ts`: jednorazová/oblasť+podúlohy, vajíčko → liahnutie pri ▶ Začínam, hotovo → sloboda + trofej, list odpustenia, dovolenka/choroba, vstal som), notifikácie per jašterica s nočným kľudom podľa rozvrhu (`logic/notifikacie.ts`).
+- **UI:** taby Terárium / Úlohy / Nastavenia; terárium ukazuje skutočné jašterice, vajíčka a mŕtve, ťuk = karta; testovacie ovládače pod 🧪.
+- **Overené:** testy 39/39, typecheck, `npm run kontrola` vrátane `web:cyklus` (migrácia v1 → nová úloha → liahnutie → hotovo/trofej v prehliadači), snímky `docs/faza4/cyklus.jpg`; terárium 23–26 FPS na webe bez GPU.
+- **Erik:** migrácia jeho dát + celý cyklus na mobile, voľby v `docs/OTAZKY.md`.
+- **Ďalej:** Fáza 5 — lov cvrčkov.
+
 ## 4. 12. 2026 — Fáza 3 (pohyb a život)
 AUTO: Fáza 3 hotová → Fáza 4
 - **Hotové:** `creature/motion.ts` (krk vedie, hlava tuhá, chrbtica s obmedzeným ohybom, bočné vlnenie, nohy: 2-kostrová IK + kroky v diagonálnych pároch, napózovanie ozdôb/očí), `creature/behavior.ts` (túlanie, pauzy, vyhrievanie, úkryt, spánok, okukovanie, útek; povaha/teplota/vek/ospalosť menia tempo a voľby), `logic/dennoc.ts` (rozvrh spánku po dňoch, súmrak, ospalosť).
