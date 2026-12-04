@@ -2,6 +2,8 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+AUTO: Fáza 5 beží (začaté 2026-12-04 23:47)
+
 ## 4. 12. 2026 — Fáza 4 (úlohy ↔ jašterice)
 AUTO: Fáza 4 hotová → Fáza 5
 - **Hotové:** dáta v2 (`src/model.ts`), bezpečná migrácia v1 (`logic/migracia.ts`, `storage.ts`: v1 kľúč nedotknutý + záloha, pokazené v2 sa odloží), teplota/starnutie/smrť per jašterica (`logic/teplota.ts`), akcie (`logic/ulohy.ts`: jednorazová/oblasť+podúlohy, vajíčko → liahnutie pri ▶ Začínam, hotovo → sloboda + trofej, list odpustenia, dovolenka/choroba, vstal som), notifikácie per jašterica s nočným kľudom podľa rozvrhu (`logic/notifikacie.ts`).
