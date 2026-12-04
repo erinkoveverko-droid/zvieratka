@@ -1,0 +1,64 @@
+name: Android APK
+
+# Po každom pushnutí do main sa postaví APK a nahrá ako release „najnovsia“.
+# Stiahnutie do mobilu:
+# https://github.com/erinkoveverko-droid/zvieratka/releases/download/najnovsia/zvieratka.apk
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Inštalácia balíkov
+        run: npm ci
+
+      - name: Testy logiky
+        run: npm test
+        env:
+          TZ: Europe/Bratislava
+
+      - name: Typecheck
+        run: npx tsc --noEmit
+
+      - name: Vygenerovať natívny Android projekt
+        run: npx expo prebuild --platform android --no-install --clean
+
+      - name: Build APK
+        working-directory: android
+        run: ./gradlew assembleRelease --no-daemon -PreactNativeArchitectures=arm64-v8a
+
+      - name: Publikovať release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk zvieratka.apk
+          gh release delete najnovsia --yes --cleanup-tag || true
+          gh release create najnovsia zvieratka.apk \
+            --title "Zvieratko – najnovšia verzia" \
+            --notes "Build z commitu ${GITHUB_SHA::7} ($(TZ=Europe/Bratislava date '+%d. %m. %Y %H:%M')). Stiahni zvieratka.apk v mobile a nainštaluj."

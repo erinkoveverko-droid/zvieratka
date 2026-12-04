@@ -1,0 +1,36 @@
+{
+  "expo": {
+    "name": "Zvieratko",
+    "slug": "zvieratka",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "sk.erikharangozo.zvieratka"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FFF7EC",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "package": "sk.erikharangozo.zvieratka"
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-notifications",
+        {
+          "color": "#FF8A65",
+          "defaultChannel": "zvieratko"
+        }
+      ]
+    ]
+  }
+}
