@@ -89,6 +89,8 @@ Každá fáza má **„Hotovo, keď“** — to je externý sudca. Kým to nie j
 
 **Hotovo, keď:** Erik schváli moodboard a sprievodcu.
 
+*Výsledok (autopilot, čaká na Erikovo schválenie v OTAZKY.md):* smer „Kostolná noc“, 21 paliet v `src/art/palettes.ts`, štýl v `src/art/ui.ts`, moodboard `docs/faza1/moodboard.html`.
+
 ### Fáza 2 — Generátor jašterice (statická)
 1. `src/creature/genome.ts`: gény G1 + osobnosť G4 + meno G5 zo semienka. Deterministické.
 2. `src/creature/skeleton.ts`: chrbtica ako reťaz bodov, polomery po krivke → obrys tela, hlavy, chvosta; nohy (2 kosti), prsty, hrebeň/ostne/golier/rohy.

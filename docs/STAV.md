@@ -2,6 +2,13 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+## 4. 12. 2026 — Fáza 1 (farby a vitráž)
+AUTO: Fáza 1 hotová → Fáza 2
+- **Hotové:** `src/art/palettes.ts` (21 paliet: 12 reálnych, 9 vymyslených, `skloPri` pre teplotu/vek), `src/art/ui.ts` (smer „Kostolná noc“), `src/art/color.ts`, testy.
+- **Moodboard + sprievodca:** artefakt „Terárium v skle“ https://claude.ai/artifact/7K7ttm7K53YSAoPtp8oLbi (zdroj `docs/faza1/moodboard.html`, `npm run moodboard`), research `docs/faza1/RESEARCH.md`.
+- **Voľby (smer, palety, olovo, textúra, podklad, písmo, ikony):** v `docs/OTAZKY.md`; Erik ich schváli na konci.
+- **Ďalej:** Fáza 2 — generátor jašterice; render skla podľa „Pravidiel skla“ v moodboarde.
+
 ## 4. 12. 2026 — Autopilot
 - **Rozhodnuté:** fázy 1–9 (+ technická časť 10) bežia samy po sebe, pravidlá v `docs/AUTOPILOT.md`, otázky na koniec v `docs/OTAZKY.md`, `npm run kontrola` pred pushom.
 - Erikovo meranie z Fázy 0 presunuté do OTAZKY.md.
