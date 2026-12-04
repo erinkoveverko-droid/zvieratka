@@ -2,6 +2,8 @@
 
 Schválené Erikom 4. 12. 2026. Fázy 1 až 9 a technická časť fázy 10 bežia bez Erika. Erik príde na konci a prejde `docs/OTAZKY.md`.
 
+**Jedna fáza = jedno nové vlákno (čistý kontext).** Po zapísaní fázy vlákno končí, ďalšiu fázu nikdy nerob v tom istom vlákne.
+
 ## Postup jednej fázy
 1. **Štart:** do `docs/STAV.md` na vrch zapíš riadok `AUTO: Fáza N beží (začaté RRRR-MM-DD HH:MM)`. Prečítaj nové správy v Drive `zvieratká/spravy/`.
 2. **Práca:** sprav fázu podľa `docs/PLAN.md`. Na Erika nečakaj.
