@@ -14,7 +14,11 @@ export type Kus = { pts: Bod[]; rola: Rola; olovo: number };
 export type Rola = 'noha' | 'akcent' | 'vzor' | 'svetle' | 'roh' | 'brucho';
 export type Prst = { a: Bod; b: Bod; w: number };
 
-export type Noha = { rameno: Bod; koleno: Bod; chodidlo: Bod; kusy: Kus[]; prsty: Prst[] };
+export type Noha = {
+  rameno: Bod; koleno: Bod; chodidlo: Bod; kusy: Kus[]; prsty: Prst[];
+  /** Fáza 3: hrúbka, index stavca ramena, strana (-1/1), predná?, dĺžky kostí */
+  w: number; si: number; strana: number; predna: boolean; horna: number; dolna: number;
+};
 
 export type Kostra = {
   L: number;
@@ -89,7 +93,7 @@ const otoc = (a: number, d: number, uhol: number): Bod => ({ x: Math.cos(uhol) *
 const plus = (p: Bod, q: Bod): Bod => ({ x: p.x + q.x, y: p.y + q.y });
 
 /** Obdĺžnik so zaoblenými koncami medzi a, b (kosť nohy). */
-function kost(a: Bod, b: Bod, w1: number, w2: number): Bod[] {
+export function kost(a: Bod, b: Bod, w1: number, w2: number): Bod[] {
   const ang = Math.atan2(b.y - a.y, b.x - a.x);
   const pts: Bod[] = [];
   const kroky = 5;
@@ -163,7 +167,7 @@ export function makeKostra(gen: Genom): Kostra {
         const d = 6.5 * g.dlzkaNoh * dlz[Math.round((k / Math.max(1, pocet - 1)) * 4)];
         prsty.push({ a: chodidlo, b: plus(chodidlo, otoc(0, d, smer)), w: 1.25 * g.hrubkaNoh });
       }
-      nohy.push({ rameno, koleno, chodidlo, kusy, prsty });
+      nohy.push({ rameno, koleno, chodidlo, kusy, prsty, w, si: Math.max(0, Math.min(n - 1, Math.round(s / DS))), strana, predna, horna, dolna });
     }
   }
 

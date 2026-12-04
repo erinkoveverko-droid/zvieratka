@@ -2,6 +2,14 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+## 4. 12. 2026 — Fáza 3 (pohyb a život)
+AUTO: Fáza 3 hotová → Fáza 4
+- **Hotové:** `creature/motion.ts` (krk vedie, hlava tuhá, chrbtica s obmedzeným ohybom, bočné vlnenie, nohy: 2-kostrová IK + kroky v diagonálnych pároch, napózovanie ozdôb/očí), `creature/behavior.ts` (túlanie, pauzy, vyhrievanie, úkryt, spánok, okukovanie, útek; povaha/teplota/vek/ospalosť menia tempo a voľby), `logic/dennoc.ts` (rozvrh spánku po dňoch, súmrak, ospalosť).
+- **Tab „🦎 Terárium“** (nahradil Test): 5 jašteríc, lampa, kamene, kôra; 30 FPS pri pohybe, 10 v pokoji, pozadie stop; testovacie ovládače čas/spánok/teplota/vek. Výraz: zatvorené oči, zívanie.
+- **Overené v cloude:** testy 32/32 (aj 10 min simulácia), typecheck, web 25–27 FPS bez GPU (ostré tiene; rozmazané dávali 11–14), noc 10 FPS. Snímky `docs/faza3/terarium.jpg` (`npm run web:terarium`).
+- **Erik:** 10 min živosť + batéria na mobile, voľby v `docs/OTAZKY.md`.
+- **Ďalej:** Fáza 4 — úlohy ↔ jašterice (logika).
+
 
 ## 4. 12. 2026 — Fáza 2 (generátor jašterice)
 AUTO: Fáza 2 hotová → Fáza 3

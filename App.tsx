@@ -26,10 +26,10 @@ import { EggView, PetView } from './src/components/PetView';
 import { TaskForm } from './src/components/TaskForm';
 import { StartTimer } from './src/components/StartTimer';
 import { StatsView } from './src/components/StatsView';
-import SpikeHost from './src/spike/SpikeHost';
+import TerariumHost from './src/terarium/TerariumHost';
 import GaleriaHost from './src/galeria/GaleriaHost';
 
-type Tab = 'domov' | 'stats' | 'test' | 'galeria';
+type Tab = 'domov' | 'stats' | 'terarium' | 'galeria';
 
 export default function App() {
   return (
@@ -130,14 +130,14 @@ function Main() {
         ) : tab === 'galeria' ? (
           <GaleriaHost />
         ) : (
-          <SpikeHost />
+          <TerariumHost />
         )}
       </View>
 
       <SafeAreaView edges={['bottom']} style={s.tabs}>
         <TabButton label="🐾 Domov" active={tab === 'domov'} onPress={() => setTab('domov')} />
         <TabButton label="📊 Štatistiky" active={tab === 'stats'} onPress={() => setTab('stats')} />
-        <TabButton label="🦎 Test" active={tab === 'test'} onPress={() => setTab('test')} />
+        <TabButton label="🦎 Terárium" active={tab === 'terarium'} onPress={() => setTab('terarium')} />
         <TabButton label="🎨 Galéria" active={tab === 'galeria'} onPress={() => setTab('galeria')} />
       </SafeAreaView>
 

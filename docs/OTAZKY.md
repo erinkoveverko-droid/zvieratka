@@ -5,7 +5,7 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 ## Vyskúšaj na mobile
 
 ### Fáza 0
-- [ ] Tab „🦎 Test“: beží plynulo (≥ 30 FPS)? Koľko % batérie zoberie 10 minút? (cieľ ≤ ~2 %)
+- [ ] ~~Tab „🦎 Test“~~ (nahradený teráriom vo Fáze 3) → meraj rovno v tabe „🦎 Terárium“ (Fáza 3).
 
 ### Fáza 1
 - [ ] Prejdi moodboard „Terárium v skle“ (https://claude.ai/artifact/7K7ttm7K53YSAoPtp8oLbi, náhľad `docs/faza1/moodboard-nahlad.jpg`): vyškrtni palety, ktoré sa ti nepáčia (`aktivna: false` v `src/art/palettes.ts`, alebo mi napíš názvy), a povedz, či sedí smer.
@@ -14,6 +14,11 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] Tab „🎨 Galéria“: je každá jasne jašterica a každá iná? (Nové semienka = ďalších 24.) Ťukni na kartu → rodný list a povaha.
 - [ ] Číslo hore „generovanie Ø … ms, max …“ na mobile: cieľ < 300 ms. (Web: Ø 29 ms.)
 - [ ] Posuvníky teplota a vek: studená = matná sivomodrá, horúca = žiari, stará = šedne. Sedí to?
+
+### Fáza 3
+- [ ] Tab „🦎 Terárium“ 10 minút: vyzerá 5 jašteríc živo a prirodzene (chôdza, nohy, chvost, pauzy, vyhrievanie pod lampou, okukovanie, útek)? Koľko % batérie? (cieľ ≤ ~2 % / 10 min). Vľavo hore FPS (cieľ 30, v pokoji 10).
+- [ ] Ovládače dole: **Noc** → idú spať ku kôre a zavrú oči; **Spal 5 h** → viac pauz a zívania (ružové ústa); **Studené**/**Staré** → pomalé a sivé.
+- [ ] Ak je FPS na mobile ≥ 30 aj s rezervou, môžeme vrátiť rozmazané tiene (pozri voľbu „Tiene“).
 
 ## Voľby
 
@@ -82,3 +87,27 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 ### Fáza 2 – Galéria v appke
 - ✅ Nový tab „🎨 Galéria“ (debug), tab „🦎 Test“ ostal. Oba zmiznú, keď príde terárium (fáza 3–4).
 
+
+### Fáza 3 – Tiene jašteríc v teráriu
+- **Rozmazaný tieň na každom kuse** (ako v galérii) · **jedna rozmazaná vrstva pre všetky** · **ostrý polopriesvitný tieň**.
+- Merané na webe v cloude (bez GPU): 11–14 FPS · 9–11 FPS · ✅ 25–27 FPS (bez tieňa 27).
+- ✅ **Ostrý tieň**: jediný, ktorý drží FPS blízko 30; na malej mierke rozdiel takmer nevidno. Galéria má rozmazaný ďalej.
+- Iná voľba: v `src/terarium/TerariumScreen.tsx` volať `kresliJastericu` bez `bezTiena` (rozmazaný na kus).
+
+### Fáza 3 – Chôdza
+- **Diagonálny klus** (ľavá predná + pravá zadná naraz) · **štvortakt** (vždy len jedna noha) · **bez krokovania** (nohy sa len kývu).
+- ✅ **Diagonálny klus**: tak chodia skutočné jašterice, k tomu bočné vlnenie tela a chvosta. Nohy sa prestavia, keď sú ďaleko od svojho miesta; v pokoji sa usadia.
+- Iná voľba: funkcia `konflikt` v `src/creature/motion.ts` (štvortakt = konflikt s každou nohou).
+
+### Fáza 3 – Kde spia
+- **Všetky pod kôrou** (navŕšia sa na kopu) · **každá má svoje miesto okolo kôry** · **kde ich zastihne noc**.
+- ✅ **Svoje miesto okolo kôry**: niektoré pod ňou, niektoré pri nej; kôra je priesvitná, aby bolo vidieť, že spia.
+- Iná voľba: `miestoNaSpanie` v `src/creature/behavior.ts`.
+
+### Fáza 3 – Testovací rozvrh spánku
+- ✅ Po–Št 7:30–23:30, Pi 7:30–0:30, So 9:30–0:30, Ne 9:30–23:30 (súmrak 45 min pred spaním, svitanie 30 min). Ospalosť: menej ako 7,5 h spánku → ospalé; hodinu pred spaním ospalejšie. Skutočné nastavenie a ťuk „vstal som“ prídu s úlohami/nastaveniami.
+- Iná voľba: `TESTOVACI_ROZVRH` v `src/logic/dennoc.ts`.
+
+### Fáza 3 – Veľkosť jašteríc a tab
+- ✅ Na šírku obrazovky sa zmestí ~3,5 dĺžky jašterice (`SIRKA_SVETA = 540`). Menšie číslo = väčšie jašterice.
+- ✅ Tab „🦎 Test“ (spike z Fázy 0) nahradil „🦎 Terárium“; ovládače dole (čas, spánok, teplota, vek) sú testovacie a zmiznú, keď to bude riadiť úloha.

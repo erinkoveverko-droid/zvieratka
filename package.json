@@ -33,6 +33,7 @@
     "web:screenshot": "node scripts/web-screenshot.cjs",
     "moodboard": "tsx scripts/moodboard.ts",
     "web:galeria": "CAKAJ=24/24 node scripts/web-screenshot.cjs \"🎨 Galéria\" galeria.png gen",
+    "web:terarium": "node scripts/terarium-snimky.cjs",
     "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent"
   },
   "private": true

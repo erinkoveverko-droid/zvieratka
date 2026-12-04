@@ -24,8 +24,8 @@ function cesta(pts: Bod[]) {
 }
 
 /** Obrys tela (na tieň). */
-function obrysTela(j: Jasterica) {
-  const { stavce, r } = j.kostra;
+function obrysTela(k: Jasterica['kostra']) {
+  const { stavce, r } = k;
   const lavy: Bod[] = [];
   const pravy: Bod[] = [];
   stavce.forEach((st, i) => {
@@ -37,19 +37,15 @@ function obrysTela(j: Jasterica) {
   return cesta([...lavy, ...pravy.reverse()]);
 }
 
-export function kresliJastericu(c: SkCanvas, j: Jasterica, obr: SkImage, teplota: number, vek: number) {
-  const { kostra: k, sklo } = j;
-  const p = sklo.paleta;
-  const olovo = Skia.Color(p.olovo);
+/** Výraz (Fáza 3): oči 1 = otvorené, 0 = zavreté; zivanie 0–1 = priebeh zívnutia, < 0 = nie.
+ *  bezTiena: tieň kreslí volajúci naraz pre všetky jašterice (jeden blur = lacnejšie). */
+export type Vyraz = { oci: number; zivanie: number; bezTiena?: boolean };
 
-  // ——— tieň (svetlo zhora zľava) ———
-  const tien = Skia.Paint();
-  tien.setAntiAlias(true);
-  tien.setColor(Skia.Color('rgba(0,0,0,0.45)'));
-  tien.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 2.2, true));
+/** Tieň (svetlo zhora zľava): obrys tela, nohy, prsty farbou `tien`. */
+export function kresliTien(c: SkCanvas, k: Jasterica['kostra'], tien: ReturnType<typeof Skia.Paint>) {
   c.save();
   c.translate(2.2, 3);
-  c.drawPath(obrysTela(j), tien);
+  c.drawPath(obrysTela(k), tien);
   const tienCiara = tien.copy();
   tienCiara.setStyle(PaintStyle.Stroke);
   tienCiara.setStrokeCap(StrokeCap.Round);
@@ -58,6 +54,24 @@ export function kresliJastericu(c: SkCanvas, j: Jasterica, obr: SkImage, teplota
     n.prsty.forEach((pr) => { tienCiara.setStrokeWidth(pr.w + 1); c.drawLine(pr.a.x, pr.a.y, pr.b.x, pr.b.y, tienCiara); });
   }
   c.restore();
+}
+
+export function kresliJastericu(
+  c: SkCanvas, j: Jasterica, obr: SkImage, teplota: number, vek: number,
+  kostra?: Jasterica['kostra'], vyraz?: Vyraz,
+) {
+  const { sklo } = j;
+  const k = kostra ?? j.kostra;
+  const p = sklo.paleta;
+  const olovo = Skia.Color(p.olovo);
+
+  if (!vyraz?.bezTiena) {
+    const tien = Skia.Paint();
+    tien.setAntiAlias(true);
+    tien.setColor(Skia.Color('rgba(0,0,0,0.45)'));
+    tien.setMaskFilter(Skia.MaskFilter.MakeBlur(BlurStyle.Normal, 2.2, true));
+    kresliTien(c, k, tien);
+  }
 
   const vypln = Skia.Paint();
   vypln.setAntiAlias(true);
@@ -122,15 +136,59 @@ export function kresliJastericu(c: SkCanvas, j: Jasterica, obr: SkImage, teplota
 
   k.nad.forEach(kus);
 
-  // ——— oči: guľaté sklíčka s odleskom ———
+  // ——— zívnutie: ústa sa otvoria pred čumákom ———
+  if (vyraz && vyraz.zivanie >= 0) {
+    const o = Math.sin(Math.PI * Math.min(1, vyraz.zivanie));
+    const st0 = k.stavce[0];
+    const iH = Math.min(k.stavce.length - 1, Math.round((k.H * 0.35) / k.ds));
+    const st1 = k.stavce[iH];
+    const tx = -Math.cos(st0.a);
+    const ty = -Math.sin(st0.a);
+    const w = k.r[iH] * 0.75;
+    const usta = [
+      { x: st1.x - ty * w * o * 0.6, y: st1.y + tx * w * o * 0.6 },
+      { x: st0.x + tx * 5 * o - ty * w * o, y: st0.y + ty * 5 * o + tx * w * o },
+      { x: st0.x + tx * 7 * o, y: st0.y + ty * 7 * o },
+      { x: st0.x + tx * 5 * o + ty * w * o, y: st0.y + ty * 5 * o - tx * w * o },
+      { x: st1.x + ty * w * o * 0.6, y: st1.y - tx * w * o * 0.6 },
+    ];
+    vypln.setColor(Skia.Color('#c8566a'));
+    const pu = cesta(usta);
+    c.drawPath(pu, vypln);
+    linka.setStrokeWidth(0.9);
+    c.drawPath(pu, linka);
+  }
+
+  // ——— oči: guľaté sklíčka s odleskom (viečko sa zatvára naprieč hlavou) ———
+  const otv = vyraz ? Math.max(0, Math.min(1, vyraz.oci)) : 1;
+  const aOci = k.stavce[Math.min(k.stavce.length - 1, Math.round((k.H * 0.5) / k.ds))].a;
   for (const o of k.oci) {
     vypln.setColor(olovo);
     c.drawCircle(o.x, o.y, o.r + 0.8, vypln);
-    vypln.setColor(Skia.Color(skloPri(p.akcent, teplota, vek)));
-    c.drawCircle(o.x, o.y, o.r, vypln);
-    vypln.setColor(Skia.Color('#0b0b0e'));
-    c.drawCircle(o.x, o.y, o.r * 0.5, vypln);
-    vypln.setColor(Skia.Color('rgba(255,255,255,0.85)'));
-    c.drawCircle(o.x - o.r * 0.35, o.y - o.r * 0.35, o.r * 0.28, vypln);
+    if (otv < 0.98) {
+      vypln.setColor(Skia.Color(farbaRole(p, 'svetle', teplota, vek)));
+      c.drawCircle(o.x, o.y, o.r, vypln);
+    }
+    if (otv > 0.05) {
+      c.save();
+      c.translate(o.x, o.y);
+      c.rotate((aOci * 180) / Math.PI, 0, 0);
+      c.scale(1, otv);
+      vypln.setColor(Skia.Color(skloPri(p.akcent, teplota, vek)));
+      c.drawCircle(0, 0, o.r, vypln);
+      vypln.setColor(Skia.Color('#0b0b0e'));
+      c.drawCircle(0, 0, o.r * 0.5, vypln);
+      c.restore();
+      if (otv > 0.6) {
+        vypln.setColor(Skia.Color('rgba(255,255,255,0.85)'));
+        c.drawCircle(o.x - o.r * 0.35, o.y - o.r * 0.35, o.r * 0.28, vypln);
+      }
+    }
+    if (otv < 0.98) {
+      linka.setStrokeWidth(0.7);
+      const cx = Math.cos(aOci) * o.r;
+      const cy = Math.sin(aOci) * o.r;
+      c.drawLine(o.x - cx, o.y - cy, o.x + cx, o.y + cy, linka);
+    }
   }
 }

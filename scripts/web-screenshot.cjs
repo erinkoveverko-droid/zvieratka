@@ -6,7 +6,7 @@ const { readFile } = require('node:fs/promises');
 const { extname, join } = require('node:path');
 
 (async () => {
-const tab = process.argv[2] ?? '🦎 Test';
+const tab = process.argv[2] ?? '🦎 Terárium';
 const out = process.argv[3] ?? 'screenshot.png';
 const testId = process.argv[4] ?? 'fps';
 const types = { '.html': 'text/html', '.js': 'text/javascript', '.wasm': 'application/wasm', '.css': 'text/css', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.ttf': 'font/ttf' };
