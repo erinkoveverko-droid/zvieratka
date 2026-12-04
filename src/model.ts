@@ -73,6 +73,10 @@ export type Trofej = {
   narodena: number;
   odisla: number;
   hotovychPoduloh: number;
+  /** Fáza 6: „najväčší úspech“ (veta na trofeji). Staršie trofeje ho nemajú. */
+  uspech?: string;
+  /** Teplota pri odchode 0–1 (staršie nemajú). */
+  teplota?: number;
 };
 
 export type TypPauzy = 'list' | 'dovolenka' | 'choroba';

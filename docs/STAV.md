@@ -2,7 +2,13 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
-AUTO: Fáza 6 beží (začaté 2026-12-05 00:15)
+## 5. 12. 2026 — Fáza 6 (smrť, hroby a trofeje)
+AUTO: Fáza 6 hotová → Fáza 7
+- **Hotové:** smrť pred očami (`creature/smrt.ts`): zapotáca sa, prevráti na chrbát (pastelové bruško, skrčené nožičky, krížiky); prstom do jamy vpravo dole → pochovaná. Tab **🏅 Vitrína**: trofeje (vitrážový medailón `render/trofej.ts`, detail so svetelným pásom, Uložiť obrázok → Zdieľať) a cintorín (náhrobky + epitaf podľa povahy).
+- **Dáta:** Trofej má `uspech` + `teplota` (staršie bez nich fungujú). Nové balíky `expo-file-system`, `expo-sharing`; písmo Fraunces v `assets/fonts`.
+- **Overené:** testy 58/58, `npm run kontrola` vrátane `web:smrt` (ťahanie → pochovaná v localStorage, PNG 612 kB), snímky `docs/faza6/smrt.jpg`.
+- **Erik:** trofej krásna? smrť nie morbídna? (🧪 → Smrť) + voľby v `docs/OTAZKY.md`.
+- **Ďalej:** Fáza 7 — terárium, prostredie, interakcie, termokamera.
 
 ## 5. 12. 2026 — Fáza 5 (lov cvrčkov)
 AUTO: Fáza 5 hotová → Fáza 6

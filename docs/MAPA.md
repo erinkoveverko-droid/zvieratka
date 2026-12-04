@@ -3,7 +3,7 @@
 Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na súbor.
 
 ## Koreň
-- `App.tsx` — taby Terárium / Úlohy / Nastavenia (+ Galéria z Nastavení), modály; `commit()` = uloženie + preplánovanie notifikácií
+- `App.tsx` — taby Terárium / Úlohy / Vitrína / Nastavenia (+ Galéria z Nastavení), modály; `commit()` = uloženie + preplánovanie notifikácií
 - `index.ts` — vstup Expo
 - `app.json` — Expo konfigurácia (package `sk.erikharangozo.zvieratka`, plugin expo-notifications)
 - `CLAUDE.md`, `AGENTS.md` — pokyny pre Claude
@@ -11,6 +11,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `scripts/terarium-snimky.cjs` — zložený screenshot terária (deň/studené/noc) + FPS → `docs/faza3/terarium.jpg` (`npm run web:terarium`)
 - `scripts/web-screenshot.cjs` — Playwright: statický server nad `dist/`, kliky `A>B`, screenshot + FPS / čas galérie (`npm run web:screenshot`, `npm run web:galeria`)
 - `scripts/cyklus.cjs` — Playwright: v1 dáta → migrácia → nová úloha → liahnutie → hotovo → rozlúčkové cvrčky zjedené a odchod, kontrola localStorage → `docs/faza4/cyklus.jpg` (`npm run web:cyklus`)
+- `scripts/smrt-snimky.cjs` — Playwright: mŕtva na chrbte, 🧪 Smrť (prevrátenie), ťahanie do jamy + pochovanie (localStorage), Vitrína, detail trofeje, Uložiť PNG, Cintorín → `docs/faza6/smrt.jpg` (`npm run web:smrt`)
 - `scripts/lov-snimky.cjs` — Playwright: 🧪 + Cvrček ×6, výrezy fáz lovu (spomalený výpad/jazyk), trvania lovov 5–30 s → `docs/faza5/lov.jpg` (`npm run web:lov`)
 - `public/` — pri web exporte sa sem kopíruje `canvaskit.wasm` (gitignore)
 - `.github/workflows/android-apk.yml` — build APK → release `najnovsia` (ignoruje zmeny len v docs/*.md)
@@ -28,20 +29,24 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `logic/notifikacie.ts` — plán notifikácií per jašterica na 7 dní, nočný kľud podľa rozvrhu (`mimoNoci`)
 - `logic/hlasky.ts` — čo jašterica hovorí na karte
 - `logic/dennoc.ts` — deň/noc podľa rozvrhu spánku (po dňoch), súmrak, ospalosť (`denNoc`, `koniecNoci`, `dnesneVstavanie`, `TESTOVACI_ROZVRH` = predvolený)
+- `logic/pamat.ts` — epitaf podľa povahy, `najvacsiUspech` (trofej), `dlzkaZivota`, `obdobie`, `uspechTrofeje`
 - `logic/random.ts` — rng (mulberry32), newId
 - `creature/chain.ts` — spike: reťaz bodov (už nepoužívaná), `makeFpsMeter`, `shouldDraw`
 - `creature/motion.ts` — pohyb tela: `makeRig`, `makeTelo`, `krokTela` (chrbtica, nohy IK + kroky), `napozuj` → kostra na kreslenie
 - `creature/behavior.ts` — správanie v teráriu: `makeSvet`, `makeZviera` (voliteľne na mieste), `miestoVajicka`, `krokTerarium` (aj cvrčky + udalosti zjedla/odisla), `tempo`, `cielFps`, `miestoNaSpanie`; lov (`skusLov`, `krokLovu`: zbadanie → plíženie → výpad → jazyk → prehltnutie, `hrotJazyka`), odchod na slobodu
 - `creature/cvrcky.ts` — cvrčky: `makeCvrcek` (padá zhora), `krokCvrcka` (skok pred hrozbou, chôdza, úkryt, cvrlikanie, únava), `uniknut`
+- `creature/smrt.ts` — smrť: `prevrat(t)` (potácanie → na chrbát → krížiky), `osTela`, `pozaMrtvej` (skrčené nožičky), jama `miestoHrobu`/`nadJamou`, `posunTelo` (ťahanie), `pochovanie`
 - `creature/genome.ts` — gény tela, osobnosť (8 čŕt), meno, rodný list zo semienka (`makeGenom`)
 - `creature/skeleton.ts` — chrbtica (stavce), polomery, nohy+prsty, golier/hrebeň/ostne/rohy, oči (`makeKostra`)
 - `creature/pattern.ts` — Gray-Scott vzor kože na valci okolo tela (`makeVzor`, `vzorAt`)
 - `creature/glass.ts` — sklo tela ako textúra (Voronoi + olovo po vzore), `vyfarbi(teplota, vek)`, `MIERKA_SKLICOK`
 - `creature/lizard.ts` — `makeJasterica(seed)` = všetko dokopy + čas generovania
+- `render/trofej.ts` — trofej 1000 × 1250: medailón (prstenec s nápisom po oblúku, veniec skla, Voronoi vnútro, jašterica, stuha s menom), tabuľka úspechu; `kresliLesk` = svetelný pás + iskry
 - `render/cvrcek.ts` — Skia cvrček zhora (sklo + olovo, tieň podľa výšky, schovaný = len tykadlá)
 - `render/jasterica.ts` — Skia (voliteľne napózovaná kostra + výraz: oči, zívanie, jazyk; `kresliTien`): tieň, nohy, telo cez drawVertices (textúra na páse pozdĺž chrbtice), ozdoby, oči
 - `galeria/GaleriaScreen.tsx` — tab „🎨 Galéria“: 24 jašteríc na jednom plátne, posuvníky, detail; `GaleriaHost(.web).tsx` načíta Skiu
-- `terarium/TerariumScreen.tsx` — terárium: obyvatelia z dát (živé, vajíčka, mŕtve, na rozlúčke), cvrčky podľa dát (`onZjedla`, `onOdisla`), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
+- `terarium/TerariumScreen.tsx` — terárium: obyvatelia z dát (živé, vajíčka, mŕtve na chrbte + jama a ťahanie prstom, na rozlúčke), cvrčky podľa dát (`onZjedla`, `onOdisla`), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
+- `art/voronoi.ts` — Voronoi bunky ako polygóny v kruhu (pozadie trofeje)
 - `art/palettes.ts` — 21 paliet skla (reálne/vymyslené), `skloPri(farba, teplota, vek)`
 - `art/color.ts` — hex, mix, kontrast, sýtosť, šedá
 - `art/ui.ts` — smer UI „Kostolná noc“ (+ alternatívy), tvary, písmo
@@ -50,9 +55,12 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `ulohy/KartaJasterice.tsx` — karta: meno, hláška, teplota, vek, rodný list, povaha, podúlohy, zrušenie; hrob → Pochovať
 - `ulohy/Zacinam.tsx` — ▶ Začínam 2 min (aj liahnutie)
 - `ulohy/spolocne.tsx` — Tlacidlo, Cip, Karta, štýly „Kostolná noc“
-- `nastavenia/NastaveniaScreen.tsx` — spánok po dňoch, dovolenka/choroba, list odpustenia, cintorín, štatistiky, Galéria
+- `nastavenia/NastaveniaScreen.tsx` — spánok po dňoch, dovolenka/choroba, list odpustenia, štatistiky, Galéria
+- `vitrina/VitrinaScreen.tsx` — tab „🏅 Vitrína“: Trofeje (mriežka, detail so svetelným pásom, Uložiť obrázok) / Cintorín (náhrobky s epitafom); `VitrinaHost(.web).tsx` načíta Skiu; `ulozObrazok(.web).ts` = PNG → Zdieľať / stiahnuť
+- `assets/fonts/` — Fraunces SemiBold + Italic (OFL) pre trofej
 
 ## tests/
+- `smrt.test.ts` — prevrátenie plynulé, póza na chrbte, jama a ťahanie, pochovanie, cintorín/epitaf, najväčší úspech, dátumy, Voronoi bez dier
 - `lov.test.ts` — lov 5–30 s, všetky fázy, nikdy sa nezasekne (8 terárií, deň/noc), krádeže, studená neloví, cvrček v skle, odchod
 - `cvrcky-data.test.ts` — koľko cvrčkov za čo, limit, zjedla, rozlúčka a odchod
 - `ulohy.test.ts` — v2: vajíčko, liahnutie, chladnutie, smrť, trofej, oblasť, odpustenie, pauzy, nočný kľud, notifikácie, migrácia, úložisko, celý cyklus
@@ -62,6 +70,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature.test.ts` — genóm, kostra, vzory, sklo, rýchlosť generovania
 
 ## docs/
+- `faza6/smrt.jpg` — mŕtva + jama, prevrátenie, ťahanie, pochovanie, vitrína, detail trofeje, cintorín
 - `faza5/lov.jpg` — fázy lovu (výrezy) + terárium po hostine
 - `faza4/cyklus.jpg` — celý cyklus na webe (migrácia → vajíčko → liahnutie → hotovo, nastavenia)
 - `faza3/terarium.jpg` — deň, studené+staré, noc

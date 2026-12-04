@@ -62,10 +62,10 @@ export function UlohyScreen({ data, now, onNova, onOtvor, onZacni }: {
 
       {data.trofeje.length > 0 && (
         <>
-          <Text style={st.sekcia}>Na slobode (trofeje)</Text>
-          {[...data.trofeje].reverse().slice(0, 10).map((t) => (
-            <Text key={t.id} style={[st.tichy, { marginBottom: 4 }]}>🏅 {t.meno} — „{t.uloha}“, {new Date(t.odisla).toLocaleDateString('sk-SK')}</Text>
-          ))}
+          <Text style={st.sekcia}>Na slobode</Text>
+          <Text style={st.tichy}>
+            {data.trofeje.length} {data.trofeje.length === 1 ? 'trofej visí' : data.trofeje.length < 5 ? 'trofeje visia' : 'trofejí visí'} vo Vitríne. Posledná: {data.trofeje[data.trofeje.length - 1].meno}.
+          </Text>
         </>
       )}
     </ScrollView>

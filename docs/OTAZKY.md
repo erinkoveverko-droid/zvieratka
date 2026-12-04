@@ -34,6 +34,12 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] Cvrčky: skáču pred rýchlou jaštericou, schovávajú sa pri kameňoch a pod kôrou (vytŕčajú len tykadlá), v noci cvrlikajú (krídla sa chvejú). Sú dosť veľké a čitateľné?
 - [ ] FPS počas lovu (🧪 vľavo hore), batéria.
 
+### Fáza 6
+- [ ] **Smrť nie je morbídna?** Najrýchlejšie: Terárium → 🧪 → **Smrť** (testovacia, nič sa nezapisuje): jašterica sa zapotáca, prevráti sa s poskokom na chrbát (pastelové bruško, skrčené nožičky, krížiky, jazyk nabok). Ukážka `docs/faza6/smrt.jpg`.
+- [ ] **Prenesenie prstom:** chyť ležiacu jaštericu (hore je rada) a ťahaj do jamy vpravo dole. Nad jamou svieti, po pustení sa telo vtiahne dnu, ostane kopček a správa. Funguje to plynulo pod prstom? (Na karte je aj „Pochovať bez prenášania“.)
+- [ ] **Trofej je na pozeranie krásna?** Tab **🏅 Vitrína** → ťukni trofej → svetelný pás cez sklo, nápis úlohy a dátumy na prstenci, stuha s menom, „najväčší úspech“. Skús **Uložiť obrázok** (otvorí sa Zdieľať → Fotky/Drive).
+- [ ] **Cintorín:** Vitrína → Cintorín: náhrobky v farbách jašterice, príčina smrti, epitaf podľa povahy. Sedí tón?
+
 ## Voľby
 
 ### Fáza 1 – Smer celej appky
@@ -224,3 +230,47 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - Cvrček s vitrážovou textúrou ako jašterice (drahšie, pri tejto veľkosti nevidno).
 - Rozoklaný jazyk (ako varany; tie ním ale neloví).
 - ✅ Prvá: pri ~20 j. veľkosti je textúra neviditeľná; agamy a leguány chytajú lepkavým jazykom.
+
+### Fáza 6 – Ako vyzerá smrť
+- **Zapotáca sa (0,7 s), prevráti sa s malým poskokom na chrbát, dopruží; bruško pastelové (farba brucha palety, nie sivé), jemné rady šupín, skrčené nožičky, krížiky, jazyk vyplazený nabok.** Ukážka `docs/faza6/smrt.jpg`.
+- Len ľahne na bok a zavrie oči (najmenej dramatické, ale „padne na chrbát“ z plánu by chýbalo).
+- Sivé telo bez farieb (realistickejšie, ale pôsobilo smutne až morbídne — prvá verzia s tmavými priečkami vyzerala ako rebrá, preto pastel).
+- ✅ Prvá: presne podľa plánu, kreslené a ľahké. Zmena = `prevrat`, `pozaMrtvej` v `src/creature/smrt.ts`, `kresliBrucho` v `src/render/jasterica.ts`.
+
+### Fáza 6 – Kde je hrob v teráriu
+- **Jama s malým skleneným náhrobkom vpravo dole; zobrazí sa len keď niekto leží. Nad ňou svieti, telo sa vtiahne dnu.**
+- Hrob mimo terária (ťahať na okraj obrazovky / do tabu Cintorín).
+- Stály cintorínsky kút v teráriu (zaberal by miesto stále).
+- ✅ Prvá: krátka cesta prstom, terárium ostáva čisté. Zmena = `miestoHrobu` v `smrt.ts`.
+
+### Fáza 6 – Pochovať aj bez prenášania?
+- **Áno, na karte mŕtvej je tiché tlačidlo „Pochovať bez prenášania“** (prístupnosť, keď prst nespolupracuje).
+- Nie, len prstom (rituál podľa plánu je povinný).
+- ✅ Áno: rituál je predvolený a rada ho ukazuje, tlačidlo je len záchrana. Zmena = `src/ulohy/KartaJasterice.tsx`.
+
+### Fáza 6 – Kde sú trofeje a cintorín
+- **Nový tab „🏅 Vitrína“ s prepínačom Trofeje / Cintorín** (cintorín sa presunul z Nastavení, Úlohy majú len jeden riadok).
+- Trofeje vo Vitríne, cintorín ostane v Nastaveniach.
+- Vitrína aj cintorín ako tlačidlá v Nastaveniach (bez nového tabu).
+- ✅ Prvá: plán chce, aby si bol na trofeje hrdý → majú byť na očiach. 4 taby sa zmestia (písmo 13, zmenší sa samo).
+
+### Fáza 6 – Vzhľad trofeje
+- **Kruhový medailón: tmavý prstenec s nápisom úlohy (hore) a dátumov (dole) písmom Fraunces, veniec 30 sklíčok v farbách jej palety, vnútri svetlé Voronoi sklo a jašterica v plnej sile (teplá, mladá, šikmo), stuha s menom, iskry; dole tabuľka „Najväčší úspech“ + koľko žila a pri koľkých °C odišla.** Svetelný pás prejde sklom každých ~5 s (1,4 s pri 30 FPS, inak sa nekreslí).
+- Štít / erb namiesto kruhu.
+- Medailón bez textu (len obraz), text pod ním v appke.
+- ✅ Prvý: rozetové okno je najtypickejšia vitráž a text v obraze ostane aj v uloženom PNG. Zmena = `src/render/trofej.ts`.
+
+### Fáza 6 – „Najväčší úspech“
+- **Jednorazová: náskok pred termínom (dni/hodiny), inak „za jeden deň“ alebo teplota pri odchode. Oblasť: najviac podúloh za deň (≥ 3), „všetky načas“, počet podúloh, počet sedení.** Staršie trofeje (bez textu) ukážu počet podúloh / „Úloha splnená“.
+- Ručne napísať úspech pri ✓ Hotovo (ďalší krok navyše).
+- ✅ Automaticky: nič navyše pri dokončení. Zmena = `najvacsiUspech` v `src/logic/pamat.ts`.
+
+### Fáza 6 – Uloženie obrázka
+- **PNG 1000 × 1250 → systémové „Zdieľať“ (odtiaľ Uložiť do Fotiek, Drive, poslať).** Balíky `expo-file-system`, `expo-sharing`, bez povolení.
+- Priamo do Galérie (`expo-media-library`, pýta povolenie k fotkám).
+- ✅ Zdieľať: žiadne povolenie a dá sa aj rovno poslať. Zmena = `src/vitrina/ulozObrazok.ts`.
+
+### Fáza 6 – Písmo trofeje
+- **Fraunces (SemiBold + Italic) pribalené v `assets/fonts` (OFL licencia), len v Skia kreslení trofeje.** Celá appka dostane písma vo Fáze 7 (podľa `art/ui.ts`).
+- Systémové písmo (na webe/Skii nemusí byť dostupné, diakritika riskantná).
+- ✅ Fraunces: zvolené už vo Fáze 1, má slovenskú diakritiku.

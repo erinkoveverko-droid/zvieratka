@@ -8,6 +8,7 @@ import { farbaRole, vyfarbi } from '../creature/glass';
 import type { Jasterica } from '../creature/lizard';
 import type { Bod } from '../creature/skeleton';
 import { skloPri } from '../art/palettes';
+import { mix } from '../art/color';
 import { JAZYK } from '../creature/behavior';
 
 export function skloObrazok(j: Jasterica, teplota: number, vek: number): SkImage | null {
@@ -40,7 +41,12 @@ function obrysTela(k: Jasterica['kostra']) {
 
 /** Výraz (Fáza 3): oči 1 = otvorené, 0 = zavreté; zivanie 0–1 = priebeh zívnutia, < 0 = nie.
  *  bezTiena: tieň kreslí volajúci naraz pre všetky jašterice (jeden blur = lacnejšie). */
-export type Vyraz = { oci: number; zivanie: number; bezTiena?: boolean; /** Fáza 5: vysunutie jazyka 0–1. */ jazyk?: number };
+export type Vyraz = {
+  oci: number; zivanie: number; bezTiena?: boolean; /** Fáza 5: vysunutie jazyka 0–1. */ jazyk?: number;
+  /** Fáza 6: leží na chrbte — bruško namiesto skla chrbta, bez hrebeňa, krížiky namiesto očí. */
+  naChrbte?: boolean;
+  krizik?: boolean;
+};
 
 /** Tieň (svetlo zhora zľava): obrys tela, nohy, prsty farbou `tien`. */
 export function kresliTien(c: SkCanvas, k: Jasterica['kostra'], tien: ReturnType<typeof Skia.Paint>) {
@@ -109,6 +115,9 @@ export function kresliJastericu(
     n.kusy.slice().reverse().forEach(kus);
   }
 
+  if (vyraz?.naChrbte) {
+    kresliBrucho(c, k, p, teplota, vek, linka, vypln);
+  } else {
   // ——— telo: textúra na páse pozdĺž chrbtice ———
   const rT = sklo.h / sklo.ppu / 2;
   const pos: SkPoint[] = [];
@@ -136,6 +145,7 @@ export function kresliJastericu(
   c.drawVertices(verts, BlendMode.Dst, telo);
 
   k.nad.forEach(kus);
+  }
 
   // ——— zívnutie: ústa sa otvoria pred čumákom ———
   if (vyraz && vyraz.zivanie >= 0) {
@@ -179,6 +189,18 @@ export function kresliJastericu(
   // ——— oči: guľaté sklíčka s odleskom (viečko sa zatvára naprieč hlavou) ———
   const otv = vyraz ? Math.max(0, Math.min(1, vyraz.oci)) : 1;
   const aOci = k.stavce[Math.min(k.stavce.length - 1, Math.round((k.H * 0.5) / k.ds))].a;
+  if (vyraz?.krizik) {
+    // krížiky: dve olovené čiarky na svetlom sklíčku, nič viac
+    for (const o of k.oci) {
+      vypln.setColor(Skia.Color(farbaRole(p, 'svetle', 0.6, 0)));
+      c.drawCircle(o.x, o.y, o.r + 1.3, vypln);
+      linka.setStrokeWidth(Math.max(1, o.r * 0.45));
+      const d = o.r * 0.95 + 0.5;
+      c.drawLine(o.x - d, o.y - d, o.x + d, o.y + d, linka);
+      c.drawLine(o.x - d, o.y + d, o.x + d, o.y - d, linka);
+    }
+    return;
+  }
   for (const o of k.oci) {
     vypln.setColor(olovo);
     c.drawCircle(o.x, o.y, o.r + 0.8, vypln);
@@ -209,3 +231,69 @@ export function kresliJastericu(
     }
   }
 }
+
+/**
+ * Fáza 6: bruško hore. Svetlé opálové sklo (farba brucha palety), priečne rady brušných
+ * šupín ako olovené priečky, hrdlo do farby akcentu. Žiadna textúra chrbta → vidno, že leží na chrbte.
+ */
+function kresliBrucho(
+  c: SkCanvas, k: Jasterica['kostra'], p: Jasterica['sklo']['paleta'], teplota: number, vek: number,
+  linka: ReturnType<typeof Skia.Paint>, vypln: ReturnType<typeof Skia.Paint>,
+) {
+  const obrys = obrysTela(k);
+  // mŕtva by bola sivá; bruško nechávame pastelové (nie morbídne), len trochu vybledne
+  const brucho = skloPri(p.brucho, Math.max(0.5, teplota), Math.min(0.45, vek));
+  vypln.setColor(Skia.Color(brucho));
+  c.drawPath(obrys, vypln);
+  // hrdlo (prvá polovica hlavy po krk) do akcentu, jemne
+  const n = k.stavce.length;
+  const iKrk = Math.min(n - 1, Math.round(k.krk / k.ds));
+  const hrdlo: Bod[] = [];
+  const hrdlo2: Bod[] = [];
+  for (let i = Math.round(iKrk * 0.35); i <= iKrk; i++) {
+    const st = k.stavce[i];
+    const nx = -Math.sin(st.a), ny = Math.cos(st.a);
+    const r = k.r[i] * 0.72;
+    hrdlo.push({ x: st.x - nx * r, y: st.y - ny * r });
+    hrdlo2.push({ x: st.x + nx * r, y: st.y + ny * r });
+  }
+  if (hrdlo.length > 2) {
+    vypln.setColor(Skia.Color(mix(brucho, skloPri(p.akcent, 0.5, Math.min(0.45, vek)), 0.3)));
+    vypln.setAlphaf(0.8);
+    c.drawPath(cesta([...hrdlo, ...hrdlo2.reverse()]), vypln);
+    vypln.setAlphaf(1);
+  }
+  // priečne rady šupín (brušné štítky), na chvoste hustejšie a užšie
+  const sup = linka.copy();
+  sup.setColor(Skia.Color(mix(brucho, p.olovo, 0.3)));
+  sup.setStrokeWidth(0.55);
+  const krok = Math.max(3, Math.round(5 / k.ds));
+  for (let i = iKrk + krok; i < n - 2; i += i < k.panva / k.ds ? krok : Math.max(2, krok - 1)) {
+    const st = k.stavce[i];
+    const nx = -Math.sin(st.a), ny = Math.cos(st.a);
+    const r = k.r[i] * 0.78;
+    c.drawLine(st.x - nx * r, st.y - ny * r, st.x + nx * r, st.y + ny * r, sup);
+  }
+  // odlesk
+  const lesk = Skia.Paint();
+  lesk.setAntiAlias(true);
+  lesk.setColor(Skia.Color('rgba(255,255,255,0.22)'));
+  const iT = Math.min(n - 1, Math.round((k.krk + k.panva) / 2 / k.ds));
+  const st = k.stavce[iT];
+  c.drawCircle(st.x - Math.sin(st.a) * k.r[iT] * 0.35, st.y + Math.cos(st.a) * k.r[iT] * 0.35, k.r[iT] * 0.35, lesk);
+  linka.setStrokeWidth(OBRYS);
+  c.drawPath(obrys, linka);
+  // jazyk vyplazený nabok (kreslený, nie morbídny)
+  const h = k.stavce[0];
+  const tx = -Math.cos(h.a), ty = -Math.sin(h.a);
+  const nx = -Math.sin(h.a), ny = Math.cos(h.a);
+  const j = Skia.Paint();
+  j.setAntiAlias(true);
+  j.setStyle(PaintStyle.Stroke);
+  j.setStrokeCap(StrokeCap.Round);
+  j.setStrokeWidth(2.2);
+  j.setColor(Skia.Color('#d9627a'));
+  const kon = { x: h.x + tx * 3 + nx * 4.5, y: h.y + ty * 3 + ny * 4.5 };
+  c.drawLine(h.x + tx * 0.5, h.y + ty * 0.5, kon.x, kon.y, j);
+}
+const OBRYS = 1.4;

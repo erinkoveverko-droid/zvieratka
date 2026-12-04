@@ -18,6 +18,7 @@ import { dnesneVstavanie } from './src/logic/dennoc';
 import TerariumHost from './src/terarium/TerariumHost';
 import type { Obyvatel } from './src/terarium/TerariumScreen';
 import GaleriaHost from './src/galeria/GaleriaHost';
+import VitrinaHost from './src/vitrina/VitrinaHost';
 import { UlohyScreen } from './src/ulohy/UlohyScreen';
 import { UlohaForm } from './src/ulohy/UlohaForm';
 import { KartaJasterice, type AkcieKarty } from './src/ulohy/KartaJasterice';
@@ -25,7 +26,7 @@ import { Zacinam, type CoBezi } from './src/ulohy/Zacinam';
 import { NastaveniaScreen } from './src/nastavenia/NastaveniaScreen';
 import { Tlacidlo, UI, st } from './src/ulohy/spolocne';
 
-type Tab = 'terarium' | 'ulohy' | 'nastavenia' | 'galeria';
+type Tab = 'terarium' | 'ulohy' | 'vitrina' | 'nastavenia' | 'galeria';
 const HOD = 3_600_000;
 
 export default function App() {
@@ -139,7 +140,7 @@ function Main() {
     onHotovo: (u, podId) => {
       haptika('ok');
       act((d, t) => hotovo(d, u.id, podId, t));
-      if (u.typ === 'jednorazova' && !podId) setSprava(`${u.jasterica.meno} si dá rozlúčkové cvrčky a odíde na slobodu. Ostane po nej trofej. Neplač.`);
+      if (u.typ === 'jednorazova' && !podId) setSprava(`${u.jasterica.meno} si dá rozlúčkové cvrčky a odíde na slobodu. Jej trofej už visí vo Vitríne.`);
       else setSprava(podId ? 'Do terária pribudli cvrčky. Niekto ich zje. Dúfajme, že ten správny.' : 'Cvrček za snahu je v teráriu.');
     },
     onZrus: (u) => act((d, t) => zrus(d, u.id, t)),
@@ -165,6 +166,13 @@ function Main() {
               onZjedla={(k) => act((d) => zjedla(d, k))}
               onOdisla={(k) => act((d, t) => odisla(d, k, t))}
               onTuk={(k) => setKarta(k.startsWith('hrob:') ? { hrobId: k.slice(5) } : { ulohaId: k })}
+              onPochovaj={(k) => {
+                if (!k.startsWith('hrob:')) return;
+                haptika('ok');
+                const h = dataRef.current?.hroby.find((x) => x.id === k.slice(5));
+                act((d, t) => pochovaj(d, k.slice(5), t));
+                setSprava(`${h?.meno ?? 'Jašterica'} je pochovaná. Náhrobok je vo Vitríne, v Cintoríne.`);
+              }}
             />
             <View style={s.prekryv} pointerEvents="box-none">
               {ukazVstal(data, now) && (
@@ -180,6 +188,8 @@ function Main() {
           </View>
         ) : tab === 'ulohy' ? (
           <UlohyScreen data={data} now={now} onNova={() => setForm(true)} onOtvor={(u) => setKarta({ ulohaId: u.id })} onZacni={(u) => zacniBeh(u)} />
+        ) : tab === 'vitrina' ? (
+          <VitrinaHost data={data} now={now} />
         ) : tab === 'nastavenia' ? (
           <NastaveniaScreen
             data={data}
@@ -210,6 +220,7 @@ function Main() {
       <SafeAreaView edges={['bottom']} style={s.tabs}>
         <TabButton label="🦎 Terárium" active={tab === 'terarium'} onPress={() => setTab('terarium')} />
         <TabButton label={`📜 Úlohy${aktivnych ? ` (${aktivnych})` : ''}`} active={tab === 'ulohy'} onPress={() => setTab('ulohy')} />
+ <TabButton label="🏅 Vitrína" active={tab === 'vitrina'} onPress={() => setTab('vitrina')} />
         <TabButton label="⚙ Nastavenia" active={tab === 'nastavenia' || tab === 'galeria'} onPress={() => setTab('nastavenia')} />
       </SafeAreaView>
 
@@ -240,7 +251,7 @@ function Main() {
 function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-      <Text style={[s.tabText, active && { color: UI.akcent, fontWeight: '800' }]}>{label}</Text>
+      <Text style={[s.tabText, active && { color: UI.akcent, fontWeight: '800' }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
     </Pressable>
   );
 }
@@ -248,8 +259,8 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.pozadie },
   tabs: { flexDirection: 'row', backgroundColor: UI.karta, borderTopWidth: 2, borderTopColor: UI.olovo },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 14, minHeight: 48 },
-  tabText: { color: UI.textTichy, fontSize: 14, fontWeight: '600' },
+  tab: { flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 2, minHeight: 48 },
+  tabText: { color: UI.textTichy, fontSize: 13, fontWeight: '600' },
   prekryv: { position: 'absolute', left: 0, right: 0, bottom: 16, alignItems: 'center', paddingHorizontal: 16 },
   prazdne: { backgroundColor: 'rgba(18,18,24,0.88)', borderRadius: 16, borderWidth: 2, borderColor: UI.olovo, padding: 16, alignSelf: 'stretch', marginTop: 10 },
   toast: { position: 'absolute', left: 12, right: 12, top: 12, backgroundColor: UI.karta, borderRadius: 14, borderWidth: 2, borderColor: UI.akcent, padding: 12 },

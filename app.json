@@ -30,7 +30,8 @@
           "color": "#FF8A65",
           "defaultChannel": "zvieratko"
         }
-      ]
+      ],
+      "expo-sharing"
     ]
   }
 }

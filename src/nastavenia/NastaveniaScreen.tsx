@@ -1,4 +1,4 @@
-// Fáza 4: nastavenia — spánok po dňoch, dovolenka/choroba, list odpustenia, cintorín, štatistiky.
+// Fáza 4: nastavenia — spánok po dňoch, dovolenka/choroba, list odpustenia, štatistiky. (Cintorín je od Fázy 6 vo Vitríne.)
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import type { DataV2 } from '../model';
@@ -79,16 +79,6 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
       <Tlacidlo text="Odoslať list" onPress={() => { const r = onList(list); setOdpoved(r.sprava); if (r.ok) setList(''); }} style={{ marginTop: 6 }} />
       {odpoved && <Karta style={{ marginTop: 8 }}><Text style={st.text}>{odpoved}</Text></Karta>}
 
-      <Text style={st.sekcia}>Cintorín</Text>
-      {data.hroby.length === 0 && <Text style={st.tichy}>Prázdny. Nech to tak ostane.</Text>}
-      {[...data.hroby].reverse().map((h) => (
-        <Text key={h.id} style={[st.tichy, { marginBottom: 4 }]}>
-          ✝ {h.meno}{h.zV1 ? ' (v1)' : ''} — {h.pricina}{h.pochovana === undefined ? ' · leží v teráriu' : ''}
-        </Text>
-      ))}
-      {data.v1?.pet && data.v1.pet.diedAt === undefined && (
-        <Text style={[st.tichy, { marginTop: 4 }]}>🏡 {data.v1.pet.name} (v1) odišlo do dôchodku. Posiela pozdrav a nechce nič robiť.</Text>
-      )}
 
       <Text style={st.sekcia}>Štatistiky</Text>
       <Text style={st.tichy}>

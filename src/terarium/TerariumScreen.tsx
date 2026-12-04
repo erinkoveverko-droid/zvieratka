@@ -1,9 +1,10 @@
 // Terárium: jašterice Erikových úloh žijú (Fáza 3 pohyb, Fáza 4 skutočné dáta: vajíčka, teplota, vek, mŕtve).
 // Slučka cez setTimeout: 30 FPS pri pohybe, 10 FPS v pokoji, na pozadí stop.
 // Fáza 5: cvrčky za splnenú prácu, lov, krádeže, rozlúčková hostina a odchod na slobodu.
+// Fáza 6: stará jašterica pri smrti padne na chrbát (krížiky), Erik ju prstom prenesie do jamy vpravo dole.
 // 🧪 = testovacie ovládače z Fázy 3 (čas, spánok, teplota, vek) + FPS + „Cvrček“ (testovací, nezapisuje sa).
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
+import { AppState, PanResponder, Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
 import { Canvas, Picture, Skia, createPicture, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
 import { makeJasterica, type Jasterica } from '../creature/lizard';
 import { makeSvet, makeZviera, krokTerarium, cielFps, miestoVajicka, type Svet, type Zviera, type Cinnost, type Okolie, type UdalostTerarium } from '../creature/behavior';
@@ -15,6 +16,7 @@ import { kresliJastericu, kresliTien, skloObrazok } from '../render/jasterica';
 import { denNoc, type Rozvrh } from '../logic/dennoc';
 import { paleta } from '../art/palettes';
 import { rng } from '../logic/random';
+import { SMRT_S, drzVnutri, miestoHrobu, nadJamou, osTela, pochovanie, posunTelo, pozaMrtvej, prevrat, type Jama } from '../creature/smrt';
 import { smer } from '../art/ui';
 
 const UI = smer();
@@ -43,6 +45,8 @@ export type TerariumProps = {
   /** Cvrček (patriaci jašterici `kluc`) bol zjedený — jej alebo zlodejkou. */
   onZjedla?: (kluc: string) => void;
   onOdisla?: (kluc: string) => void;
+  /** Fáza 6: mŕtvu jaštericu prstom preniesol do jamy. */
+  onPochovaj?: (kluc: string) => void;
 };
 
 function okolie(n: Nastavenie, rozvrh: Rozvrh, vstalO: number | null): Okolie {
@@ -161,6 +165,66 @@ function kresliUkryt(c: SkCanvas, svet: Svet) {
   }
 }
 
+/** Jama na hrob: kôpka hliny, tmavá diera a malý sklenený náhrobok. Svieti, keď nad ňou držíš telo. */
+function kresliJamu(c: SkCanvas, j: Jama, svieti: number, kopcek: number) {
+  const p = Skia.Paint();
+  p.setAntiAlias(true);
+  // vyhádzaná hlina okolo
+  p.setColor(Skia.Color('rgba(70,48,30,0.85)'));
+  c.drawOval(Skia.XYWHRect(j.x - j.r * 1.25, j.y - j.r * 0.85, j.r * 2.5, j.r * 1.7), p);
+  const r = rng(5);
+  for (let i = 0; i < 26; i++) {
+    const a = r() * Math.PI * 2, d = j.r * (0.95 + r() * 0.35);
+    p.setColor(Skia.Color(`rgba(${90 + r() * 40},${62 + r() * 25},${38 + r() * 20},0.9)`));
+    c.drawCircle(j.x + Math.cos(a) * d * 1.2, j.y + Math.sin(a) * d * 0.8, 2 + r() * 4, p);
+  }
+  // diera (alebo čerstvý kopček po pochovaní)
+  const diera = Skia.XYWHRect(j.x - j.r * 0.85, j.y - j.r * 0.55, j.r * 1.7, j.r * 1.1);
+  if (kopcek > 0) {
+    p.setColor(Skia.Color('#6b4a2e'));
+    c.drawOval(diera, p);
+    p.setColor(Skia.Color(`rgba(150,110,70,${0.5 * kopcek})`));
+    c.drawOval(Skia.XYWHRect(j.x - j.r * 0.55, j.y - j.r * 0.35, j.r * 1.1, j.r * 0.6), p);
+  } else {
+    p.setShader(Skia.Shader.MakeRadialGradient({ x: j.x, y: j.y + j.r * 0.1 }, j.r, [Skia.Color('#0b0806'), Skia.Color('#2a1c12')], [0.4, 1], 0));
+    c.drawOval(diera, p);
+    p.setShader(null);
+  }
+  if (svieti > 0) {
+    const o = Skia.Paint();
+    o.setAntiAlias(true);
+    o.setStyle(1);
+    o.setStrokeWidth(3 + 2 * svieti);
+    o.setColor(Skia.Color(UI.akcent));
+    o.setAlphaf(0.35 + 0.5 * svieti);
+    c.drawOval(Skia.XYWHRect(j.x - j.r * 1.05, j.y - j.r * 0.72, j.r * 2.1, j.r * 1.44), o);
+  }
+  // malý náhrobok za jamou: šedofialové sklo v olove, krížik z olova
+  const nx = j.x + j.r * 0.15, ny = j.y - j.r * 0.95, w = j.r * 0.62, h = j.r * 0.8;
+  const tB = Skia.PathBuilder.Make();
+  tB.moveTo(nx - w / 2, ny + h / 2);
+  tB.lineTo(nx - w / 2, ny - h / 2 + w / 2);
+  tB.arcToTangent(nx - w / 2, ny - h / 2, nx, ny - h / 2, w / 2);
+  tB.arcToTangent(nx + w / 2, ny - h / 2, nx + w / 2, ny - h / 2 + w / 2, w / 2);
+  tB.lineTo(nx + w / 2, ny + h / 2);
+  tB.close();
+  const t = tB.build();
+  p.setColor(Skia.Color('rgba(0,0,0,0.45)'));
+  c.save(); c.translate(4, 5); c.drawPath(t, p); c.restore();
+  p.setShader(Skia.Shader.MakeLinearGradient({ x: nx - w / 2, y: ny - h / 2 }, { x: nx + w / 2, y: ny + h / 2 }, [Skia.Color('#9a93ad'), Skia.Color('#5d5870')], null, 0));
+  c.drawPath(t, p);
+  p.setShader(null);
+  const l = Skia.Paint();
+  l.setAntiAlias(true);
+  l.setStyle(1);
+  l.setStrokeWidth(2.5);
+  l.setStrokeCap(1);
+  l.setColor(Skia.Color(UI.olovo));
+  c.drawPath(t, l);
+  c.drawLine(nx, ny - h * 0.28, nx, ny + h * 0.3, l);
+  c.drawLine(nx - w * 0.22, ny - h * 0.08, nx + w * 0.22, ny - h * 0.08, l);
+}
+
 function kresliLampu(c: SkCanvas, svet: Svet, svetlo: number) {
   if (svetlo <= 0.02) return;
   const L = svet.lampa;
@@ -177,10 +241,10 @@ function kresliLampu(c: SkCanvas, svet: Svet, svetlo: number) {
 
 let cvrcekId = 1;
 /** 🧪 ladenie: stav lovu pre webové snímky (len v testovacom režime). */
-const ladenie: { lovy: number[]; spomal?: number; mierka?: number; zive?: Zviera[]; cv?: Cvrcek[] } = { lovy: [] };
+const ladenie: { lovy: number[]; spomal?: number; mierka?: number; zive?: Zviera[]; cv?: Cvrcek[]; mrtve?: Zviera[]; jama?: Jama | null } = { lovy: [] };
 (globalThis as { __terarium?: typeof ladenie }).__terarium = ladenie;
 
-export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZjedla, onOdisla }: TerariumProps) {
+export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZjedla, onOdisla, onPochovaj }: TerariumProps) {
   const [rozmer, setRozmer] = useState<{ w: number; h: number } | null>(null);
   const [pic, setPic] = useState<SkPicture | null>(null);
   const [stat, setStat] = useState({ fps: 0, ms: 0, ciel: 30 });
@@ -191,12 +255,23 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
   const denRef = useRef({ rozvrh, vstalO });
   denRef.current = { rozvrh, vstalO };
   const aktivna = useRef(AppState.currentState === 'active');
-  const cbRef = useRef({ onZjedla, onOdisla });
-  cbRef.current = { onZjedla, onOdisla };
+  const cbRef = useRef({ onZjedla, onOdisla, onPochovaj, onTuk });
+  cbRef.current = { onZjedla, onOdisla, onPochovaj, onTuk };
+  /** Fáza 6: kedy (ms) zomrela — prevrátenie sa prehrá len pri smrti „na očiach“, inak už leží. */
+  const smrtRef = useRef(new Map<Zviera, number>());
+  /** Pochovávanie: začiatok (ms) a jama. */
+  const pochRef = useRef(new Map<Zviera, number>());
+  const pochovaneRef = useRef(new Set<Zviera>());
+  /** 🧪 testovacia smrť (nezapisuje sa). */
+  const testMrtveRef = useRef(new Set<Zviera>());
+  const tahRef = useRef<{ z: Zviera | null; x0: number; y0: number; x: number; y: number; pohyb: number } | null>(null);
+  const kopcekRef = useRef(0);
+  const [lezi, setLezi] = useState(0);
   const cvRef = useRef<Cvrcek[]>([]);
 
   const mierka = rozmer ? rozmer.w / SIRKA_SVETA : 1;
   const svet = useMemo(() => (rozmer ? makeSvet(SIRKA_SVETA, rozmer.h / mierka) : null), [rozmer, mierka]);
+  const jama = useMemo(() => (svet ? miestoHrobu(svet) : null), [svet]);
   const pozadie = useMemo(() => (svet ? kresliPozadie(svet) : null), [svet]);
 
   // Živé zvieratá prežívajú zmeny dát (kľúč = úloha + semienko), nové sa liahnu na mieste vajíčka.
@@ -207,22 +282,34 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
     const nove = new Map<string, Zviera>();
     const kluce = new Map<Zviera, string>();
     const zive: Zviera[] = [], mrtve: Zviera[] = [];
+    // jašterica, ktorá práve zomrela, má v dátach nový kľúč (hrob) → spoznáme ju podľa semienka
+    const ziveSeedom = new Map<number, Zviera>();
+    for (const [id, z] of stare) if (!id.startsWith('hrob:') && !smrtRef.current.has(z)) ziveSeedom.set(z.j.genom.seed, z);
     const vajicka: { kluc: string; seed: number; x: number; y: number }[] = [];
     obyvatelia.forEach((o, i) => {
       const id = `${o.kluc}:${o.seed}`;
       if (o.stav === 'vajicko') { vajicka.push({ kluc: o.kluc, seed: o.seed, ...miestoVajicka(o.seed, svet) }); return; }
       let z = stare.get(id);
+      if (!z && o.stav === 'mrtve') {
+        z = ziveSeedom.get(o.seed);
+        if (z) smrtRef.current.set(z, Date.now()); // zomrela teraz, pred očami
+      }
       if (!z) z = makeZviera(i, jastericaZo(o.seed), svet, o.seed, o.teplota, o.vek, miestoVajicka(o.seed, svet));
+      if (o.stav === 'mrtve' && !smrtRef.current.has(z)) smrtRef.current.set(z, 0); // už ležala
       z.teplota = o.teplota;
       z.vek = o.vek;
       z.kluc = o.kluc;
       z.odchod = !!o.odchadza;
       if (z.odisla) return;
-      if (o.stav === 'mrtve') { z.oci = 0; z.zivanie = -1; z.lov = null; z.jazyk = 0; mrtve.push(z); } else zive.push(z);
+      if (o.stav === 'mrtve') {
+        if (pochovaneRef.current.has(z)) return;
+        z.oci = 0; z.zivanie = -1; z.lov = null; z.jazyk = 0; z.hybe = false; mrtve.push(z);
+      } else zive.push(z);
       nove.set(id, z);
       kluce.set(z, o.kluc);
     });
     zvRef.current = nove;
+    for (const z of [...smrtRef.current.keys()]) if (!mrtve.includes(z) && !testMrtveRef.current.has(z)) smrtRef.current.delete(z);
     // cvrčky: dorovnaj počet podľa dát (nové padnú zhora), cudzie bez majiteľa zmiznú
     const ciel = new Map(obyvatelia.filter((o) => o.stav === 'zive').map((o) => [o.kluc, Math.min(5, o.cvrcky)]));
     const cv = cvRef.current.filter((c) => c.lovec >= 0 || c.stav === 'chyteny' || (ciel.get(c.pre) ?? 0) > 0);
@@ -248,7 +335,7 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
   const textury = useMemo(() => {
     const m = new Map<Zviera, SkImage | null>();
     for (const z of [...scena.zive, ...scena.mrtve]) {
-      const mrtva = scena.mrtve.includes(z);
+      const mrtva = scena.mrtve.includes(z) || testMrtveRef.current.has(z);
       const t = mrtva ? 0 : q(nast.test ? nast.teplota : z.teplota);
       const v = mrtva ? 1 : q(nast.test ? nast.vek : z.vek);
       const k = `${z.j.genom.seed}:${t}:${v}`;
@@ -289,11 +376,29 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
       last = now;
       const t0 = Date.now();
       if (now - okT > 5000 || nastRef.current.test) { ok = okolie(nastRef.current, denRef.current.rozvrh, denRef.current.vstalO); okT = now; }
-      const { zive, mrtve, vajicka } = scenaRef.current;
+      const sc = scenaRef.current;
+      const tm = testMrtveRef.current;
+      const zive = tm.size ? sc.zive.filter((z) => !tm.has(z)) : sc.zive;
+      const mrtve = [...sc.mrtve, ...sc.zive.filter((z) => tm.has(z))].filter((z) => !pochovaneRef.current.has(z));
+      const { vajicka } = sc;
       const cv = cvRef.current;
+      // pochovávanie: telo sa vtiahne do jamy; potom sa zapíše (a jama ostane chvíľu s čerstvým kopčekom)
+      let animuje = false;
+      for (const [z, od] of pochRef.current) {
+        const b = pochovanie((now - od) / 1000);
+        animuje = true;
+        if (b.hotovo) {
+          pochRef.current.delete(z);
+          pochovaneRef.current.add(z);
+          kopcekRef.current = now;
+          if (!tm.has(z)) cbRef.current.onPochovaj?.(sc.kluce.get(z) ?? z.kluc);
+        }
+      }
+      for (const z of mrtve) if (now - (smrtRef.current.get(z) ?? 0) < SMRT_S * 1000) animuje = true;
+      if (tahRef.current?.z) animuje = true;
       const ud: UdalostTerarium[] = [];
       const hybe = krokTerarium(zive, svet, ok, dt, cv, ud);
-      if (nastRef.current.test) Object.assign(ladenie, { mierka, zive, cv }); // pre Playwright (scripts/lov-snimky.cjs)
+      if (nastRef.current.test) Object.assign(ladenie, { mierka, zive, cv, mrtve, jama }); // pre Playwright (scripts/lov-snimky.cjs, smrt-snimky.cjs)
       for (const u of ud) {
         if (u.typ === 'zjedla') {
           const k = cv.indexOf(u.c);
@@ -302,7 +407,7 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
           if (nastRef.current.test) ladenie.lovy.push(Math.round(u.trvanie * 10) / 10);
         } else cbRef.current.onOdisla?.(u.z.kluc);
       }
-      fps = cielFps(hybe);
+      fps = cielFps(hybe || animuje);
       const tex = texRef.current;
       setPic(createPicture((c) => {
         c.save();
@@ -310,9 +415,41 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
         c.drawPicture(pozadie);
         kresliLampu(c, svet, ok.svetlo);
         for (const v of vajicka) kresliVajicko(c, v.x, v.y, v.seed);
+        const kopcek = Math.max(0, 1 - (now - kopcekRef.current) / 4000);
+        if (jama && (mrtve.length || kopcek > 0 || pochRef.current.size)) {
+          const tah = tahRef.current?.z;
+          const nad = tah ? (() => { const o = osTela(napozuj(tah.j.kostra, tah.telo)); return nadJamou(o.x, o.y, jama); })() : false;
+          kresliJamu(c, jama, nad ? 1 : tah ? 0.25 + 0.2 * Math.sin(now / 200) : 0, mrtve.length ? 0 : kopcek);
+        }
         // cvrčky na zemi pod jaštericami, vo vzduchu a na jazyku nad nimi
         for (const x of cv) if (x.z < 3 && x.stav !== 'chyteny' && x.stav !== 'skryty') kresliCvrcka(c, x, farbyCv);
-        const vsetky = [...mrtve, ...zive.filter((z) => !z.odisla)];
+        // mŕtve: prevrátené na chrbát (zrkadlo cez os tela), ťahané sú „vo vzduchu“
+        for (const z of mrtve) {
+          const pr = prevrat((now - (smrtRef.current.get(z) ?? 0)) / 1000);
+          let k = napozuj(z.j.kostra, z.telo);
+          if (pr.f < 0) k = pozaMrtvej(k);
+          const os = osTela(k);
+          const tah = tahRef.current?.z === z;
+          const od = pochRef.current.get(z);
+          const b = od !== undefined ? pochovanie((now - od) / 1000) : null;
+          const zdvih = tah ? 0.8 : pr.zdvih;
+          c.save();
+          if (b && jama) c.translate((jama.x - os.x) * b.vtah, (jama.y - os.y) * b.vtah);
+          c.translate(os.x, os.y);
+          if (b) c.scale(b.mierka, b.mierka);
+          c.rotate(((os.a + pr.kyv) * 180) / Math.PI, 0, 0);
+          c.scale(1 + 0.12 * zdvih, Math.sign(pr.f || 1) * Math.max(0.06, Math.abs(pr.f)) * (1 + 0.12 * zdvih));
+          c.rotate((-os.a * 180) / Math.PI, 0, 0);
+          c.translate(-os.x, -os.y);
+          c.save();
+          c.translate(zdvih * 7, zdvih * 9);
+          kresliTien(c, k, tienFarba);
+          c.restore();
+          const img = tex.get(z);
+          if (img) kresliJastericu(c, z.j, img, z.teplota, z.vek, k, { oci: pr.oci, zivanie: -1, bezTiena: true, naChrbte: pr.f < 0, krizik: pr.krizik });
+          c.restore();
+        }
+        const vsetky = zive.filter((z) => !z.odisla);
         const kostry = vsetky.map((z) => napozuj(z.j.kostra, z.telo));
         // ostrý tieň bez rozmazania (blur na každom snímku je drahý, hlavne bez GPU)
         kostry.forEach((k) => kresliTien(c, k, tienFarba));
@@ -341,6 +478,7 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
           setZoznam(zive.map((z) => `${z.j.genom.meno}: ${POPIS[z.cinnost]}`));
         }
         praca = 0; pocet = 0; lastStat = now;
+        setLezi(mrtve.length);
       }
       next += 1000 / fps;
       if (next < now) next = now;
@@ -359,30 +497,75 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
     });
     if (aktivna.current) start();
     return () => { sub.remove(); if (timer) clearTimeout(timer); };
-  }, [svet, pozadie, mierka]);
+  }, [svet, pozadie, mierka, jama]);
 
   const onLayout = (e: LayoutChangeEvent) => {
     const { width, height } = e.nativeEvent.layout;
     if (!rozmer || rozmer.w !== width || rozmer.h !== height) setRozmer({ w: width, h: height });
   };
   /** Ťuk: najbližšia jašterica (ktorýkoľvek bod chrbtice) alebo vajíčko do ~40 jednotiek. */
-  const tuk = (e: GestureResponderEvent) => {
-    if (!onTuk) return;
-    const x = e.nativeEvent.locationX / mierka, y = e.nativeEvent.locationY / mierka;
-    let naj: string | null = null, d = 40;
+  const najblizsi = (x: number, y: number, lenMrtve: boolean) => {
+    let naj: { kluc: string | null; z: Zviera | null } | null = null, d = lenMrtve ? 48 : 40;
     const { zive, mrtve, vajicka, kluce } = scenaRef.current;
-    for (const z of [...zive, ...mrtve]) {
+    const tm = testMrtveRef.current;
+    const mrtveVsetky = [...mrtve, ...zive.filter((z) => tm.has(z))].filter((z) => !pochovaneRef.current.has(z) && !pochRef.current.has(z));
+    for (const z of lenMrtve ? mrtveVsetky : [...zive.filter((z) => !tm.has(z)), ...mrtveVsetky]) {
       for (let i = 0; i < z.telo.px.length; i++) {
         const dd = Math.hypot(z.telo.px[i] - x, z.telo.py[i] - y);
-        if (dd < d) { d = dd; naj = kluce.get(z) ?? null; }
+        if (dd < d) { d = dd; naj = { kluc: kluce.get(z) ?? null, z: mrtveVsetky.includes(z) ? z : null }; }
       }
     }
-    for (const v of vajicka) {
+    if (!lenMrtve) for (const v of vajicka) {
       const dd = Math.hypot(v.x - x, v.y - y);
-      if (dd < d) { d = dd; naj = v.kluc; }
+      if (dd < d) { d = dd; naj = { kluc: v.kluc, z: null }; }
     }
-    if (naj) onTuk(naj);
+    return naj;
   };
+  const mierkaRef = useRef(mierka);
+  mierkaRef.current = mierka;
+  const svetRef = useRef(svet);
+  svetRef.current = svet;
+  const jamaRef = useRef(jama);
+  jamaRef.current = jama;
+  /** Ťuk otvorí kartu; mŕtvu jaštericu možno chytiť a prstom preniesť do jamy. */
+  const pan = useMemo(() => PanResponder.create({
+    onStartShouldSetPanResponder: () => true,
+    onMoveShouldSetPanResponder: () => true,
+    onPanResponderTerminationRequest: () => !tahRef.current?.z,
+    onPanResponderGrant: (e) => {
+      const m = mierkaRef.current;
+      const x = e.nativeEvent.locationX / m, y = e.nativeEvent.locationY / m;
+      const n = najblizsi(x, y, true);
+      tahRef.current = { z: n?.z ?? null, x0: x, y0: y, x, y, pohyb: 0 };
+    },
+    onPanResponderMove: (_e, g) => {
+      const t = tahRef.current;
+      const sv = svetRef.current;
+      if (!t || !sv) return;
+      const m = mierkaRef.current;
+      const p = drzVnutri(t.x0 + g.dx / m, t.y0 + g.dy / m, sv);
+      t.pohyb = Math.max(t.pohyb, Math.hypot(g.dx, g.dy));
+      if (t.z && t.pohyb > 6) posunTelo(t.z.telo, p.x - t.x, p.y - t.y);
+      t.x = p.x; t.y = p.y;
+    },
+    onPanResponderRelease: () => {
+      const t = tahRef.current;
+      tahRef.current = null;
+      if (!t) return;
+      const j = jamaRef.current;
+      if (t.z && t.pohyb > 6) {
+        const o = osTela(napozuj(t.z.j.kostra, t.z.telo));
+        if (j && nadJamou(o.x, o.y, j)) pochRef.current.set(t.z, Date.now());
+        return;
+      }
+      if (t.pohyb < 12) {
+        const n = najblizsi(t.x0, t.y0, false);
+        if (n?.kluc && !(n.z && testMrtveRef.current.has(n.z))) cbRef.current.onTuk?.(n.kluc);
+      }
+    },
+    onPanResponderTerminate: () => { tahRef.current = null; },
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }), []);
   const chip = (label: string, aktivny: boolean, fn: () => void) => (
     <Pressable key={label} onPress={fn} style={[s.chip, aktivny && s.chipOn]}>
       <Text style={[s.chipText, aktivny && s.chipTextOn]}>{label}</Text>
@@ -397,13 +580,32 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
     c.test = true;
     cvRef.current.push(c);
   };
+  /** 🧪 testovacia smrť: náhodná živá padne na chrbát (len na obrazovke, dáta sa nemenia). */
+  const testovaciaSmrt = () => {
+    const { zive } = scenaRef.current;
+    const kandidati = zive.filter((z) => !testMrtveRef.current.has(z) && !z.odisla);
+    if (!kandidati.length) return;
+    // radšej tá, ktorá nie je pod kôrou (aby bolo prevrátenie vidno)
+    const u = svet?.ukryt;
+    const z = u ? kandidati.reduce((a, b) => (Math.hypot(b.telo.px[0] - u.x, b.telo.py[0] - u.y) > Math.hypot(a.telo.px[0] - u.x, a.telo.py[0] - u.y) ? b : a)) : kandidati[0];
+    if (z.lov) { z.lov.c.lovec = -1; z.lov = null; }
+    z.jazyk = 0; z.zivanie = -1; z.hybe = false;
+    testMrtveRef.current.add(z);
+    smrtRef.current.set(z, Date.now());
+    setNast((n) => ({ ...n })); // prepočet textúr (sivé sklo)
+  };
   const nastav = (z: Partial<Nastavenie>) => setNast((n) => ({ ...n, ...z }));
 
   return (
     <View style={s.wrap}>
-      <Pressable style={s.plocha} onLayout={onLayout} onPress={tuk} accessibilityLabel="Terárium">
+      <View style={s.plocha} onLayout={onLayout} accessibilityLabel="Terárium" {...pan.panHandlers}>
         {rozmer && <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">{pic && <Picture picture={pic} />}</Canvas>}
-      </Pressable>
+      </View>
+      {lezi > 0 && (
+        <View style={s.rada} pointerEvents="none">
+          <Text style={s.radaText}>{lezi === 1 ? 'Niekto vychladol. Prenes ho prstom do jamy vpravo dole.' : `Vychladli ${lezi}. Prenes ich prstom do jamy vpravo dole.`}</Text>
+        </View>
+      )}
       {nast.test && (
         <View style={s.badge} pointerEvents="none">
           <Text style={s.badgeText} testID="fps">
@@ -431,6 +633,7 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
             {chip('Mladé', nast.vek === 0, () => nastav({ vek: 0 }))}
             {chip('Staré', nast.vek === 0.9, () => nastav({ vek: 0.9 }))}
             {chip('+ Cvrček', false, testovaciCvrcek)}
+            {chip('Smrť', false, testovaciaSmrt)}
           </View>
         </View>
       )}
@@ -439,10 +642,12 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
 }
 
 const s = StyleSheet.create({
-  wrap: { flex: 1, backgroundColor: UI.pozadie },
+  wrap: { flex: 1, backgroundColor: UI.pozadie, userSelect: 'none' },
   plocha: { flex: 1, overflow: 'hidden', backgroundColor: UI.terarium },
   badge: { position: 'absolute', top: 6, left: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
   badgeText: { color: '#fff', fontSize: 11, fontVariant: ['tabular-nums'] },
+  rada: { position: 'absolute', top: 54, left: 16, right: 16, alignItems: 'center' },
+  radaText: { color: UI.text, fontSize: 13, backgroundColor: 'rgba(18,18,24,0.78)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', textAlign: 'center' },
   zoznam: { color: UI.textTichy, fontSize: 10 },
   test: { position: 'absolute', top: 6, right: 6, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   panel: { backgroundColor: UI.karta, paddingVertical: 6, paddingHorizontal: 6, gap: 6 },

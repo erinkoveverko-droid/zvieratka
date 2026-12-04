@@ -9,6 +9,7 @@ import {
   pricinaSmrti, zapis, zohrej,
 } from './teplota';
 import type { Rozvrh } from './dennoc';
+import { najvacsiUspech } from './pamat';
 
 /** Fáza 5: koľko cvrčkov dostane jašterica za prácu (najviac MAX_CVRCKOV čaká naraz). */
 export const CVRCKY = { podulohaNacas: 2, podulohaNeskoro: 1, sedenie: 1, rozlucka: 2 } as const;
@@ -138,6 +139,7 @@ export function hotovo(d: DataV2, ulohaId: string, podId: string | undefined, no
       trofeje: [...x.trofeje, {
         id: newId(), meno: n.jasterica.meno, seed: n.jasterica.seed, uloha: n.nazov, typ: n.typ,
         narodena: n.jasterica.vylahnuta ?? now, odisla: now, hotovychPoduloh: 0,
+        uspech: najvacsiUspech(n, x.log, now), teplota: n.jasterica.teplota,
       }],
     };
     return loguj(loguj(y, { typ: 'hotovo', at: now, ulohaId, nacas, kategoria: u.kategoria }), { typ: 'odisla', at: now, ulohaId });
@@ -193,6 +195,7 @@ export function zrus(d: DataV2, ulohaId: string, now: number): DataV2 {
       trofeje: [...y.trofeje, {
         id: newId(), meno: j.meno, seed: j.seed, uloha: u.nazov, typ: u.typ, narodena: j.vylahnuta, odisla: now,
         hotovychPoduloh: u.podulohy.filter((p) => p.hotovo !== undefined).length,
+        uspech: najvacsiUspech(u, x.log, now), teplota: j.teplota,
       }],
     };
   }

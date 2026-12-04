@@ -53,8 +53,14 @@ export function KartaJasterice({ uloha, hrob, data, now, onZavri, akcie }: {
                   Vychladla {new Date(hrob.zomrela).toLocaleDateString('sk-SK')}. Príčina: {hrob.pricina}.
                 </Text>
                 {hrob.uloha && <Text style={[st.text, { marginTop: 10 }]}>Patrila k úlohe „{hrob.uloha}“. Úloha ostáva, má nové vajíčko.</Text>}
-                <Text style={[st.tichy, { marginTop: 10 }]}>Leží v teráriu, kým ju nepochováš. (Prenesenie prstom príde neskôr.)</Text>
-                <Tlacidlo text="Pochovať" onPress={() => { akcie.onPochovaj(hrob); zavri(); }} style={{ marginTop: 16 }} />
+                {hrob.pochovana === undefined ? (
+                  <>
+                    <Text style={[st.text, { marginTop: 10 }]}>Leží na chrbte v teráriu. Chyť ju prstom a prenes do jamy vpravo dole.</Text>
+                    <Tlacidlo druh="tiche" text="Pochovať bez prenášania" onPress={() => { akcie.onPochovaj(hrob); zavri(); }} style={{ marginTop: 16 }} />
+                  </>
+                ) : (
+                  <Text style={[st.tichy, { marginTop: 10 }]}>Pochovaná {new Date(hrob.pochovana).toLocaleDateString('sk-SK')}. Náhrobok je vo Vitríne.</Text>
+                )}
               </>
             ) : uloha ? (
               <Obsah u={uloha} data={data} now={now} genom={genom} />
