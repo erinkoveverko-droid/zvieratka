@@ -2,6 +2,14 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+
+## 4. 12. 2026 — Fáza 2 (generátor jašterice)
+AUTO: Fáza 2 hotová → Fáza 3
+- **Hotové:** `src/creature/` genome (telo, 8 čŕt povahy, meno, rodný list), skeleton (chrbtica, obrys, nohy, prsty, hrebeň/ostne/golier/rohy), pattern (Gray-Scott: pásy/škvrny/oká/labyrint/mramor), glass (Voronoi sklíčka rozrezané vzorom, olovo, teplota/vek), `src/render/jasterica.ts` (Skia, telo = textúra na páse pozdĺž chrbtice → Fáza 3 ju len ohýba).
+- **Galéria:** tab „🎨 Galéria“ — 24 jašteríc, posuvníky teplota/vek, ťuk = rodný list a povaha. Web: Ø 29 ms, max 50 ms na jaštericu; testy 24/24, `npm run kontrola` OK (aj screenshot galérie).
+- **Voľby** (veľkosť sklíčok, vzor ako olovo, hlava bez vzoru, mená…) v `docs/OTAZKY.md`, ukážky `docs/faza2/`.
+- **Ďalej:** Fáza 3 — pohyb a život (ohýbanie chrbtice = posun stavcov, sklo sa neprepočítava).
+
 ## 4. 12. 2026 — Fáza 1 (farby a vitráž)
 AUTO: Fáza 1 hotová → Fáza 2
 - **Hotové:** `src/art/palettes.ts` (21 paliet: 12 reálnych, 9 vymyslených, `skloPri` pre teplotu/vek), `src/art/ui.ts` (smer „Kostolná noc“), `src/art/color.ts`, testy.

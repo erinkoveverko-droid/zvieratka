@@ -27,8 +27,9 @@ import { TaskForm } from './src/components/TaskForm';
 import { StartTimer } from './src/components/StartTimer';
 import { StatsView } from './src/components/StatsView';
 import SpikeHost from './src/spike/SpikeHost';
+import GaleriaHost from './src/galeria/GaleriaHost';
 
-type Tab = 'domov' | 'stats' | 'test';
+type Tab = 'domov' | 'stats' | 'test' | 'galeria';
 
 export default function App() {
   return (
@@ -126,6 +127,8 @@ function Main() {
           )
         ) : tab === 'stats' ? (
           <StatsView data={data} now={now} />
+        ) : tab === 'galeria' ? (
+          <GaleriaHost />
         ) : (
           <SpikeHost />
         )}
@@ -135,6 +138,7 @@ function Main() {
         <TabButton label="🐾 Domov" active={tab === 'domov'} onPress={() => setTab('domov')} />
         <TabButton label="📊 Štatistiky" active={tab === 'stats'} onPress={() => setTab('stats')} />
         <TabButton label="🦎 Test" active={tab === 'test'} onPress={() => setTab('test')} />
+        <TabButton label="🎨 Galéria" active={tab === 'galeria'} onPress={() => setTab('galeria')} />
       </SafeAreaView>
 
       <TaskForm
