@@ -13,7 +13,7 @@ Schválené Erikom 4. 12. 2026. Fázy 1 až 9 a technická časť fázy 10 beži
 6. **Koniec:** commit + push do `main`, záznam do `STAV.md` (max 6 riadkov), ktorý začína riadkom
    `AUTO: Fáza N hotová → Fáza N+1`
    (po fáze 10 krokoch 1–2: `AUTO: KONIEC – čaká na Erika`).
-7. **Report do Drive:** `zvieratká/spravy/RRRR-MM-DD_HHMM_CODE.md` — čo je hotové, čo vyskúšať na mobile, nové otázky (odkaz na OTAZKY.md), APK odkaz. Ten istý report stručne pošli Erikovi.
+7. **Report do Drive:** `zvieratká/spravy/RRRR-MM-DD_HHMM_CODE.md` — čo je hotové, čo vyskúšať na mobile, nové otázky (odkaz na OTAZKY.md), APK odkaz. Ten istý report stručne pošli Erikovi. Ak Drive nie je dostupný, ulož report do `docs/reporty/` a ďalšia fáza ho na začiatku prenesie do Drive.
 
 ## Erikova časť „Hotovo, keď“ (ide do OTAZKY.md)
 | Fáza | Čo overí Erik na konci |
@@ -32,4 +32,4 @@ Schválené Erikom 4. 12. 2026. Fázy 1 až 9 a technická časť fázy 10 beži
 
 ## Signál pre koordinátora a poistka
 - Koordinátor po riadku `AUTO: Fáza N hotová → Fáza N+1` spustí ďalšiu fázu v novom vlákne.
-- Poistka (naplánovaná úloha každé 4 h): ak je posledný AUTO riadok „hotová“ a ďalšia fáza nezačala do 2 h, alebo „beží“ starší ako 10 h, spustí ďalšiu / pokračuje. Pri „ZABLOKOVANÁ“ alebo „KONIEC“ nerobí nič.
+- Poistka (naplánovaná úloha „Terárium autopilot – poistka“, každé 4 h, spúšťa nové vlákno v projekte): ak je posledný AUTO riadok „hotová“ a ďalšia fáza nezačala do 2 h, alebo „beží“ starší ako 10 h, spustí ďalšiu / pokračuje. Pri „ZABLOKOVANÁ“ alebo „KONIEC“ nerobí nič.

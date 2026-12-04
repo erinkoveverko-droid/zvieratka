@@ -6,3 +6,4 @@ ios/
 *.apk
 npm-debug.*
 public/canvaskit.wasm
+screenshot.png
