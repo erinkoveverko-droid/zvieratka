@@ -33,4 +33,4 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `chain.test.ts` — testy reťaze, FPS metra
 
 ## docs/
-- `PLAN.md` — rozhodnutia + fázy, `STAV.md` — denník, `PROJEKT-INSTRUKCIE.md` — text do claude.ai projektu
+- `PLAN.md` — rozhodnutia + fázy, `STAV.md` — denník, `AUTOPILOT.md` — pravidlá automatického behu fáz, `OTAZKY.md` — voľby a otázky pre Erika na koniec, `PROJEKT-INSTRUKCIE.md` — text do claude.ai projektu

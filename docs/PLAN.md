@@ -66,6 +66,8 @@ Zapísané na neskôr (možno prepracovať / pridať ako témy): **D — Plastel
 
 Každá fáza = **nový čet v projekte**. Na začiatku četu napíš napr. *„Fáza 2“*. Claude si pripojí repo, prečíta tento plán a `docs/STAV.md`, spraví fázu, otestuje, pushne a zapíše výsledok do `STAV.md`. Na konci povie, čo vyskúšať na mobile.
 
+**Autopilot (Erik 4. 12. 2026):** fázy bežia samy po sebe podľa `docs/AUTOPILOT.md`. Kde plán hovorí „Erik schváli / vyberie / povie“, Claude zvolí (všetky možnosti + voľba do `docs/OTAZKY.md`) a Erik to skontroluje na konci. Push rovno do `main`. Po každej fáze report Erikovi a do Drive `spravy/`.
+
 Každá fáza má **„Hotovo, keď“** — to je externý sudca. Kým to nie je splnené, fáza nie je hotová.
 
 ### Fáza 0 — Technický test (spike)

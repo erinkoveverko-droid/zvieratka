@@ -30,7 +30,8 @@
     "test": "tsx --test tests/*.test.ts",
     "typecheck": "tsc --noEmit",
     "web:export": "node -e \"require('fs').mkdirSync('public',{recursive:true});require('fs').copyFileSync('node_modules/canvaskit-wasm/bin/full/canvaskit.wasm','public/canvaskit.wasm')\" && expo export --platform web",
-    "web:screenshot": "node scripts/web-screenshot.cjs"
+    "web:screenshot": "node scripts/web-screenshot.cjs",
+    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent"
   },
   "private": true
 }

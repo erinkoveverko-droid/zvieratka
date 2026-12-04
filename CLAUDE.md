@@ -9,6 +9,7 @@ Erikova osobná Android appka (Expo SDK 58, RN 0.88, TS, Skia): v 2D teráriu (p
 - `AGENTS.md` — Expo pravidlá.
 
 ## Postup fázy
+**AUTOPILOT je zapnutý:** fázy idú samy po sebe, na Erika sa nečaká. Postupuj podľa `docs/AUTOPILOT.md` (má prednosť pred bodmi nižšie: voľby → `docs/OTAZKY.md`, kontrola `npm run kontrola`, signál `AUTO:` v STAV, report do Drive).
 1. Erik napíše napr. „Fáza 3“. Prečítaj MAPA → najnovší STAV → PLAN sekcia 2 + Fáza 3.
 2. Rozhodnuté v pláne nemeň bez Erikovho súhlasu. Nejasné → spýtaj sa. Erik diktuje: divné slovo / nedokončenú vetu citovaj presne a spýtaj sa.
 3. Fáza je hotová až keď platí jej „Hotovo, keď“.
