@@ -9,6 +9,11 @@ import type { DataV2 } from '../model';
 import type { Rozvrh } from '../logic/dennoc';
 import { MIN_LIST, aktivnaPauza } from '../logic/ulohy';
 import { Cip, Karta, Tlacidlo, UI, st } from '../ulohy/spolocne';
+import { Platform } from 'react-native';
+import { riadkovPreVysku, stavWidgetu } from '../logic/widget';
+import { tik } from '../logic/ulohy';
+import { NahladWidgetu } from '../widget/NahladWidgetu';
+import { pridajNaPlochu } from '../widget/obnova';
 
 const DNI = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
 const hhmm = (m: number) => `${Math.floor((m % 1440) / 60)}:${String(m % 60).padStart(2, '0')}`;
@@ -38,6 +43,9 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
     onPocasie({ ...pocasie, miesto: m, posledne: null });
   };
   const aktualne = platne(pocasie.posledne, now);
+  const [widgetInfo, setWidgetInfo] = useState<string | null>(null);
+  const NAHLAD = { w: 320, h: 160 };
+  const stavW = stavWidgetu(tik(data, now, () => 0), now, riadkovPreVysku(NAHLAD.h));
   const [odpoved, setOdpoved] = useState<string | null>(null);
   const pauza = aktivnaPauza(data, now);
   const posun = (i: number, kluc: 'vstavanie' | 'spanok', o: number) => {
@@ -147,6 +155,21 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
           Z v1 prenesené {new Date(data.v1.migrovane).toLocaleDateString('sk-SK')}: {data.v1.hotoveUlohy.length} hotových úloh v archíve, záloha v1 uložená.
         </Text>
       )}
+
+      <Text style={st.sekcia}>Widget na ploche</Text>
+      <Text style={[st.tichy, { marginBottom: 8 }]}>
+        Teplomer jašteríc a najbližšia úloha. Obnoví sa po každej zmene v appke a sám raz za hodinu. Ťuk otvorí appku.
+      </Text>
+      <View style={{ alignItems: 'center', marginBottom: 8 }}>
+        <NahladWidgetu stav={stavW} sirka={NAHLAD.w} vyska={NAHLAD.h} />
+      </View>
+      {Platform.OS === 'android' && (
+        <Tlacidlo druh="tiche" text="➕ Pridať na plochu" onPress={async () => {
+          const ok = await pridajNaPlochu();
+          setWidgetInfo(ok ? 'Potvrď v okne launchera.' : 'Tento launcher pridávanie nevie. Podrž prst na ploche → Widgety → Zvieratko.');
+        }} />
+      )}
+      {widgetInfo && <Text style={[st.tichy, { marginTop: 6 }]}>{widgetInfo}</Text>}
 
       <Text style={st.sekcia}>Vývoj</Text>
       <Tlacidlo druh="tiche" text="🎨 Galéria jašteríc" onPress={onGaleria} />

@@ -39,6 +39,30 @@
           "recordAudioAndroid": false,
           "enableBackgroundPlayback": false
         }
+      ],
+      [
+        "react-native-android-widget",
+        {
+          "fonts": [
+            "./assets/fonts/Fraunces_600SemiBold.ttf"
+          ],
+          "widgets": [
+            {
+              "name": "Terarium",
+              "label": "Terárium",
+              "description": "Teplomer jašteríc a najbližšia úloha. Ťuk otvorí appku.",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "maxResizeWidth": "520dp",
+              "maxResizeHeight": "360dp",
+              "resizeMode": "horizontal|vertical",
+              "updatePeriodMillis": 3600000,
+              "previewImage": "./assets/widget-nahlad.png"
+            }
+          ]
+        }
       ]
     ]
   }

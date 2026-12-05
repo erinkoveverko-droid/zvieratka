@@ -15,6 +15,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.1",
+    "react-native-android-widget": "~0.26.1",
     "react-native-safe-area-context": "~5.11.1",
     "react-native-svg": "15.16.0",
     "react-native-web": "~0.21.4"
@@ -39,11 +40,12 @@
     "web:terarium": "node scripts/terarium-snimky.cjs",
     "web:cyklus": "node scripts/cyklus.cjs",
     "web:lov": "node scripts/lov-snimky.cjs",
-    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent && npm run web:cyklus --silent && npm run web:lov --silent && npm run web:smrt --silent && npm run web:prostredie --silent && npm run web:zvuky --silent",
+    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent && npm run web:cyklus --silent && npm run web:lov --silent && npm run web:smrt --silent && npm run web:prostredie --silent && npm run web:zvuky --silent && npm run web:widget --silent",
     "web:smrt": "node scripts/smrt-snimky.cjs",
     "web:prostredie": "node scripts/prostredie-snimky.cjs",
     "zvuky": "tsx scripts/zvuky.ts",
-    "web:zvuky": "node scripts/zvuky-snimky.cjs"
+    "web:zvuky": "node scripts/zvuky-snimky.cjs",
+    "web:widget": "node scripts/widget-snimky.cjs"
   },
   "private": true
 }

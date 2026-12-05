@@ -16,6 +16,7 @@ import {
 import { teplotaAt, vekAt } from './src/logic/teplota';
 import { dnesneVstavanie } from './src/logic/dennoc';
 import TerariumHost from './src/terarium/TerariumHost';
+import { obnovWidget } from './src/widget/obnova';
 import { nacitajZvuky, ulozZvuky, zahraj } from './src/zvuk/prehravac';
 import { PREDVOLENE_ZVUKY, type NastavenieZvukov } from './src/logic/zvuky';
 import { nacitajPocasie, obnovPocasie, ulozPocasie } from './src/pocasie';
@@ -96,6 +97,7 @@ function Main() {
     setData(next);
     uloz(next);
     rescheduleNotifications(next, Date.now());
+    obnovWidget(next);
   }, []);
 
   const refresh = useCallback(() => {
@@ -116,7 +118,10 @@ function Main() {
       setupNotifications();
     })();
     const id = setInterval(refresh, 30_000);
-    const sub = AppState.addEventListener('change', (s) => s === 'active' && refresh());
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') refresh();
+      else if (s === 'background' && dataRef.current) obnovWidget(dataRef.current, true);
+    });
     return () => { clearInterval(id); sub.remove(); };
   }, [commit, refresh]);
 
