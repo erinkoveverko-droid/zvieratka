@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
 import { platne, popisPocasia, type NastaveniePocasia } from '../logic/pocasie';
 import { najdiMiesto } from '../pocasie';
+import type { NastavenieZvukov } from '../logic/zvuky';
+import { zahraj } from '../zvuk/prehravac';
 import type { DataV2 } from '../model';
 import type { Rozvrh } from '../logic/dennoc';
 import { MIN_LIST, aktivnaPauza } from '../logic/ulohy';
@@ -11,7 +13,7 @@ import { Cip, Karta, Tlacidlo, UI, st } from '../ulohy/spolocne';
 const DNI = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
 const hhmm = (m: number) => `${Math.floor((m % 1440) / 60)}:${String(m % 60).padStart(2, '0')}`;
 
-export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, onList, onGaleria, pocasie, onPocasie }: {
+export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, onList, onGaleria, pocasie, onPocasie, zvuky, onZvuky }: {
   data: DataV2;
   now: number;
   onRozvrh: (r: Rozvrh) => void;
@@ -21,6 +23,8 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
   onGaleria: () => void;
   pocasie: NastaveniePocasia;
   onPocasie: (n: NastaveniePocasia) => void;
+  zvuky: NastavenieZvukov;
+  onZvuky: (n: NastavenieZvukov) => void;
 }) {
   const [list, setList] = useState('');
   const [mesto, setMesto] = useState('');
@@ -94,6 +98,21 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
       <Tlacidlo text="Odoslať list" onPress={() => { const r = onList(list); setOdpoved(r.sprava); if (r.ok) setList(''); }} style={{ marginTop: 6 }} />
       {odpoved && <Karta style={{ marginTop: 8 }}><Text style={st.text}>{odpoved}</Text></Karta>}
 
+
+      <Text style={st.sekcia}>Zvuky</Text>
+      <Text style={[st.tichy, { marginBottom: 8 }]}>
+        Ťuk na sklo, jazyk, liahnutie, trofej. Okolie: cvrčky, šuchot a lampa, potichu a zriedka. Len keď je appka otvorená. Hlasitosť podľa médií v telefóne.
+      </Text>
+      <View style={st.riadok}>
+        <Cip text="Zapnuté" on={zvuky.zapnute} onPress={() => { onZvuky({ ...zvuky, zapnute: true }); setTimeout(() => zahraj('sklo'), 50); }} />
+        <Cip text="Vypnuté" on={!zvuky.zapnute} onPress={() => onZvuky({ ...zvuky, zapnute: false })} />
+      </View>
+      {zvuky.zapnute && (
+        <View style={[st.riadok, { marginTop: 8 }]}>
+          <Cip text="S okolím" on={zvuky.okolie} onPress={() => onZvuky({ ...zvuky, okolie: true })} />
+          <Cip text="Len udalosti" on={!zvuky.okolie} onPress={() => onZvuky({ ...zvuky, okolie: false })} />
+        </View>
+      )}
 
       <Text style={st.sekcia}>Počasie v teráriu</Text>
       <Text style={[st.tichy, { marginBottom: 8 }]}>

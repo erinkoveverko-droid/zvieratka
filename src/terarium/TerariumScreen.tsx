@@ -24,6 +24,8 @@ import { krokPohody, pohoda, prostredie } from '../logic/prostredie';
 import { naladaPocasia, type Pocasie, type TypPocasia } from '../logic/pocasie';
 import { KAMERA_0, naSvet, pinch, posun, zoomOkolo, type Kamera } from '../logic/kamera';
 import { TERMO_MAX, TERMO_MIN, termoFarba, termoScena } from '../art/termo';
+import { zahraj } from '../zvuk/prehravac';
+import { dalsieCvrliknutie } from '../logic/zvuky';
 import { kresliNaladu, kresliRastliny, kresliTermoJastericu, kresliTermoPozadie, kresliZem, naObrazok, polozObrazok } from '../render/prostredie';
 
 const UI = smer();
@@ -353,6 +355,11 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
     // kešované obrázky závislé od svetla (po krokoch 0,05): nálada počasia a termo pozadie
     let naladaKes: { kluc: string; n: unknown; pic: SkImage | null } = { kluc: '', n: null, pic: null };
     let termoKes: { kluc: number; pic: SkImage | null } = { kluc: -1, pic: null };
+    // Fáza 8: zvuky zo scény (fázy lovu, cvrčky, blikanie lampy)
+    const fazy = new WeakMap<Zviera, string | undefined>();
+    const zvukRnd = Math.random;
+    let cvrlikO = 0;
+    let blikalo = false;
 
     const snimok = () => {
       timer = null;
@@ -393,6 +400,20 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
           if (nastRef.current.test) ladenie.lovy.push(Math.round(u.trvanie * 10) / 10);
         } else cbRef.current.onOdisla?.(u.z.kluc);
       }
+      for (const z of zive) {
+        const f = z.lov?.faza;
+        if (f !== fazy.get(z)) {
+          if (f === 'vypad') zahraj('suchot', 0.8);
+          else if (f === 'jazyk') zahraj('jazyk');
+          fazy.set(z, f);
+        }
+      }
+      if (now >= cvrlikO) {
+        const sedi = cv.reduce((a, x) => a + (x.stav === 'sedi' ? 1 : 0), 0);
+        if (cvrlikO && sedi) zahraj('cvrlik', ok.noc ? 1 : 0.8);
+        const d = dalsieCvrliknutie(Math.max(1, sedi), ok.noc, zvukRnd);
+        cvrlikO = now + d * 1000;
+      }
       fps = cielFps(hybe || animuje);
       const tex = texRef.current;
       const vz = vzhladRef.current;
@@ -403,6 +424,8 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
       const T = termoScena(ok.svetlo);
       // lampa pri zlej pohode občas zabliká (jemne)
       const blik = vz.prost.blikanie > 0 && Math.sin(now / 53) * Math.sin(now / 137) > 0.82 ? 1 - 0.4 * vz.prost.blikanie : 1;
+      if (blik < 1 && !blikalo) zahraj('lampa');
+      blikalo = blik < 1;
       const kam = kamRef.current;
       setPic(createPicture((c) => {
         c.save();
@@ -610,10 +633,11 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
         const j = jamaRef.current;
         if (t.z && t.pohyb > 6) {
           const o = osTela(napozuj(t.z.j.kostra, t.z.telo));
-          if (j && nadJamou(o.x, o.y, j)) pochRef.current.set(t.z, Date.now());
+          if (j && nadJamou(o.x, o.y, j)) { pochRef.current.set(t.z, Date.now()); zahraj('suchot'); }
           return;
         }
         if (t.pohyb < 12) {
+          zahraj('sklo');
           const n = najblizsi(t.x0, t.y0, false);
           if (n?.kluc && !(n.z && testMrtveRef.current.has(n.z))) cbRef.current.onTuk?.(n.kluc);
         }

@@ -16,6 +16,8 @@ import {
 import { teplotaAt, vekAt } from './src/logic/teplota';
 import { dnesneVstavanie } from './src/logic/dennoc';
 import TerariumHost from './src/terarium/TerariumHost';
+import { nacitajZvuky, ulozZvuky, zahraj } from './src/zvuk/prehravac';
+import { PREDVOLENE_ZVUKY, type NastavenieZvukov } from './src/logic/zvuky';
 import { nacitajPocasie, obnovPocasie, ulozPocasie } from './src/pocasie';
 import { PREDVOLENE_POCASIE, platne, type NastaveniePocasia } from './src/logic/pocasie';
 import type { Obyvatel } from './src/terarium/TerariumScreen';
@@ -72,6 +74,9 @@ function Main() {
     const sub = AppState.addEventListener('change', (st) => st === 'active' && obnov());
     return () => { zive = false; clearInterval(id); sub.remove(); };
   }, []);
+  const [zvukyN, setZvukyN] = useState<NastavenieZvukov>(PREDVOLENE_ZVUKY);
+  useEffect(() => { nacitajZvuky().then(setZvukyN); }, []);
+  const zmenZvuky = useCallback((n: NastavenieZvukov) => { setZvukyN(n); ulozZvuky(n); }, []);
   const zmenPocasie = useCallback(async (n: NastaveniePocasia) => {
     setPocasieN(n);
     await ulozPocasie(n);
@@ -155,6 +160,7 @@ function Main() {
     haptika('tuk');
     const liahnutie = u.jasterica.vylahnuta === undefined;
     act((d, t) => zacni(d, u.id, podId, t));
+    if (liahnutie) zahraj('liahnutie');
     const co = podId ? u.podulohy.find((p) => p.id === podId)?.co ?? u.nazov : u.nazov;
     setBeh({ ulohaId: u.id, podId, co, meno: u.jasterica.meno, liahnutie });
   };
@@ -163,6 +169,7 @@ function Main() {
     onHotovo: (u, podId) => {
       haptika('ok');
       act((d, t) => hotovo(d, u.id, podId, t));
+      if (u.typ === 'jednorazova' && !podId) zahraj('trofej');
       if (u.typ === 'jednorazova' && !podId) setSprava(`${u.jasterica.meno} si dá rozlúčkové cvrčky a odíde na slobodu. Jej trofej už visí vo Vitríne.`);
       else setSprava(podId ? 'Do terária pribudli cvrčky. Niekto ich zje. Dúfajme, že ten správny.' : 'Cvrček za snahu je v teráriu.');
     },
@@ -231,6 +238,8 @@ function Main() {
             onGaleria={() => setTab('galeria')}
             pocasie={pocasieN}
             onPocasie={zmenPocasie}
+            zvuky={zvukyN}
+            onZvuky={zmenZvuky}
           />
         ) : (
           <GaleriaHost />

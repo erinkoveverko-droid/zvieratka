@@ -46,6 +46,11 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] **Počasie naozaj:** Nastavenia → Počasie v teráriu: ukazuje skutočné počasie v Bratislave? (V cloude je Open-Meteo zablokované, overené len s podvrhnutou odpoveďou.) Skús „Iné mesto“.
 - [ ] **Prostredie nie je prehnané?** 🧪 → Darí sa (kvety na rastlinách, čistá voda) / Nedarí sa (sivé zvädnuté listy, mach, kalná voda, lampa občas blikne).
 
+### Fáza 8
+- [ ] **Zvuky deň zapnuté, neštvú?** Nechaj zapnuté aspoň deň (to je „Hotovo, keď“ Fázy 8). Ťuk do terária = ťuk na sklo; 🧪 → + Cvrček → šuchot pri výpade, „švih + mľask“ jazyka, cvrček sa ozve raz za 8–30 s (v noci častejšie). Liahnutie pri prvom ▶ Začínam, zvonkohra pri trofeji, lampa zabzučí pri blikaní (Nedarí sa). Priebehy `docs/faza8/zvuky.jpg`.
+- [ ] **Hlasitosť a charakter:** nič som nepočul (cloud) — zvuky sú syntéza, overená len číslami (výška, dĺžka, bez cvaknutí). Ak je niektorý otravný alebo škaredý, napíš ktorý; hlasitosti sú v `src/logic/zvuky.ts` (`HLASITOST`), zvuky v `src/zvuk/synteza.ts` (`npm run zvuky`).
+- [ ] Telefón v tichom režime / hudba z inej appky: zvuky Terária hrajú popri hudbe (nestlmia ju).
+
 ## Voľby
 
 ### Fáza 1 – Smer celej appky
@@ -328,3 +333,19 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - Spraviť teraz (Fraunces cez expo-font na nadpisy).
 - ✅ Odložené, aby Fáza 7 ostala v rozsahu plánu.
 
+### Fáza 8 – Zvuky predvolene zapnuté?
+- **Zapnuté, aj okolie (cvrčky, šuchot, lampa) — potichu a riedko.**
+- Zapnuté len udalosti (sklo, jazyk, liahnutie, trofej), okolie vypnuté.
+- Vypnuté, zapneš v Nastaveniach.
+- ✅ Zapnuté s okolím: „Hotovo, keď“ je, že ich necháš zapnuté deň → treba ich počuť; okolie je tiché (hlasitosť 0,18–0,3) a riedke, v Nastaveniach je „Len udalosti“ aj „Vypnuté“. Iná voľba = `PREDVOLENE_ZVUKY` v `src/logic/zvuky.ts` (platí len kým si nič neprepol).
+
+### Fáza 8 – Aké zvuky
+- **Plán (cvrlikanie, šuchot, lampa, ťuk na sklo, liahnutie, trofej) + navyše jazyk pri love (švih + mľask).**
+- Len zvuky z plánu.
+- ✅ S jazykom: lov je najčastejšia udalosť a bez zvuku pôsobil nemo. Odobrať = zmazať `zahraj('jazyk')` v `TerariumScreen`.
+
+### Fáza 8 – Formát a vznik
+- **Vlastná syntéza v TypeScripte (sínusy, šum, obálky) → WAV 22 kHz mono, spolu 280 kB, v gite.**
+- OGG/MP3 (menšie, ale treba kodér, v cloude nie je).
+- Stiahnuté zvuky (freesound…) — plán chce vlastnú syntézu.
+- ✅ WAV: najmenej závislostí, zvuky sú krátke. Prepočet `npm run zvuky`, test hlási zastarané súbory.

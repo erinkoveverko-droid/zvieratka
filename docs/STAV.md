@@ -2,7 +2,13 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
-AUTO: Fáza 8 beží (začaté 2026-12-05 02:55)
+## 5. 12. 2026 — Fáza 8 (zvuky)
+AUTO: Fáza 8 hotová → Fáza 9
+- **Hotové:** vlastná syntéza `src/zvuk/synteza.ts` → `assets/sounds/*.wav` (cvrček ×2, šuchot, jazyk, lampa, sklo, liahnutie, trofej; 280 kB, `npm run zvuky`). Prehrávanie `expo-audio` (bez mikrofónu a bez služby na pozadí), mix s hudbou.
+- **Kedy znie:** ťuk do terária = sklo, výpad = šuchot, jazyk, cvrčky riedko (8–30 s, v noci 5–18 s), lampa pri blikaní (max raz za 25 s), pochovanie = šuchot, liahnutie, trofej. Strážca: odstupy + max 3/s (`src/logic/zvuky.ts`).
+- **Nastavenia → Zvuky:** Zapnuté/Vypnuté + S okolím/Len udalosti; predvolene zapnuté s okolím (voľba v `docs/OTAZKY.md`).
+- **Overené:** testy 71/71, `npm run kontrola` + nový `web:zvuky` (`docs/faza8/zvuky.jpg`). Zvuky som nepočul, len čísla → Erik posúdi na mobile.
+- **Ďalej:** Fáza 9 — widget.
 
 ## 5. 12. 2026 — Fáza 7 (prostredie, počasie, kamera, termokamera)
 AUTO: Fáza 7 hotová → Fáza 8
