@@ -2,6 +2,8 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+AUTO: Fáza 9 beží (začaté 2026-12-05 03:08)
+
 ## 5. 12. 2026 — Fáza 8 (zvuky)
 AUTO: Fáza 8 hotová → Fáza 9
 - **Hotové:** vlastná syntéza `src/zvuk/synteza.ts` → `assets/sounds/*.wav` (cvrček ×2, šuchot, jazyk, lampa, sklo, liahnutie, trofej; 280 kB, `npm run zvuky`). Prehrávanie `expo-audio` (bez mikrofónu a bez služby na pozadí), mix s hudbou.
