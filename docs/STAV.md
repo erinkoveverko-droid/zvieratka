@@ -2,6 +2,8 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+AUTO: Fáza 8 beží (začaté 2026-12-05 02:55)
+
 ## 5. 12. 2026 — Fáza 7 (prostredie, počasie, kamera, termokamera)
 AUTO: Fáza 7 hotová → Fáza 8
 - **Hotové:** rastliny pri stenách, miska s vodou, mach; podľa pohody (priemerná teplota) kvitnú / šednú, zarastajú, voda sa kalí, lampa blikne. Počasie Open-Meteo (Bratislava, mesto v Nastaveniach) → slnko z okna, kvapky, námraza, závoj. Dva prsty = zoom/posun, ťuk = karta aj v zoome. 🌡 termokamera (paleta železo 12–40 °C, skutočná teplota jašteríc, vidí v noci).
