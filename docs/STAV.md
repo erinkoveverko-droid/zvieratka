@@ -2,6 +2,8 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
+AUTO: Fáza 10 beží (začaté 2026-12-05 03:32)
+
 ## 5. 12. 2026 — Fáza 9 (widget na ploche)
 AUTO: Fáza 9 hotová → Fáza 10
 - **Hotové:** widget `Terarium` 4×2 (react-native-android-widget 0.26, mení veľkosť): vitrážové teplomery jašteríc od najstudenejšej (mŕtve navrchu s ✝, vajíčka dole, „+ N ďalšie“), najbližšia úloha s termínom/meškaním, suchá hláška, čas prepočtu. Ťuk otvorí appku. Nastavenia → náhľad + „Pridať na plochu“.
