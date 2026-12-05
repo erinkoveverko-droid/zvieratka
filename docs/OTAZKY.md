@@ -51,6 +51,12 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] **Hlasitosť a charakter:** nič som nepočul (cloud) — zvuky sú syntéza, overená len číslami (výška, dĺžka, bez cvaknutí). Ak je niektorý otravný alebo škaredý, napíš ktorý; hlasitosti sú v `src/logic/zvuky.ts` (`HLASITOST`), zvuky v `src/zvuk/synteza.ts` (`npm run zvuky`).
 - [ ] Telefón v tichom režime / hudba z inej appky: zvuky Terária hrajú popri hudbe (nestlmia ju).
 
+### Fáza 9
+- [ ] **Pridaj widget:** Nastavenia → Widget na ploche → „➕ Pridať na plochu“ (alebo podrž prst na ploche → Widgety → Zvieratko → Terárium). Ťuk na widget otvorí appku.
+- [ ] **Ukazuje pravdu?** Porovnaj °C na widgete s kartami v appke. Sprav ▶/✓ v appke, odíď na plochu: widget sa má zmeniť do pár sekúnd. Čas vpravo hore = posledné prepočítanie (sám sa obnoví raz za hodinu).
+- [ ] **Batéria:** po dni s widgetom pozri Nastavenia telefónu → Batéria → Zvieratko (má byť zanedbateľné; widget nič nespúšťa okrem krátkeho prepočtu raz za hodinu).
+- [ ] **Vzhľad:** náhľad je v Nastaveniach a v `docs/faza9/widget.jpg`. Na ploche ho kreslí Android sám, písmo a okraje sa môžu mierne líšiť. Skús zväčšiť/zmenšiť (viac riadkov jašteríc).
+
 ## Voľby
 
 ### Fáza 1 – Smer celej appky
@@ -349,3 +355,22 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - OGG/MP3 (menšie, ale treba kodér, v cloude nie je).
 - Stiahnuté zvuky (freesound…) — plán chce vlastnú syntézu.
 - ✅ WAV: najmenej závislostí, zvuky sú krátke. Prepočet `npm run zvuky`, test hlási zastarané súbory.
+
+### Fáza 9 – Knižnica widgetu
+- **react-native-android-widget 0.26** — widget v JSX, Expo config plugin, Android ho prekreslí aj keď appka nebeží (krátka JS úloha), periodická obnova.
+- expo-widgets (oficiálne, Jetpack Glance) — Android len cez `updateSnapshot` z bežiacej appky, periodická obnova len na iOS → teplota by na ploche zamrzla.
+- Vlastný natívny modul v Kotline — najviac kontroly, ale `android/` sa generuje a údržba je na nás.
+- ✅ react-native-android-widget: jediná možnosť s obnovou bez otvorenia appky a bez písania natívneho kódu. Iná voľba = prepísať `src/widget/` (logika `src/logic/widget.ts` ostane).
+
+### Fáza 9 – Ako často sa widget obnoví sám
+- **Raz za hodinu** (+ hneď po každej zmene v appke a pri odchode z appky).
+- Každých 30 min (minimum Androidu).
+- Nikdy sám, len z appky — najmenej batérie, ale ráno by ukazoval včerajšie teploty.
+- ✅ Hodina: teplota klesá ~0,2 °C za hodinu, rozdiel nevidno, a telefón sa budí polovične často. Zmena = `OBNOVA_MS` v `src/logic/widget.ts` + `updatePeriodMillis` v `app.json` (test hlási nesúlad).
+
+### Fáza 9 – Čo widget ukazuje
+- **Teplomery jašteríc (vitrážová trubica, banka v jej farbe) od najstudenejšej, mŕtve navrchu s krížikom, vajíčka dole; pod tým najbližšia úloha s termínom (zmeškaná oranžovo) a jedna suchá hláška.** Počet riadkov podľa veľkosti widgetu, zvyšok „+ N ďalšie“.
+- Len najstudenejšia jašterica veľko + úloha (menší widget 2×2).
+- Obrázok celého terária (vykreslená scéna) — pekné, ale drahé na prepočet a v malej veľkosti nečitateľné.
+- ✅ Teplomery: plán hovorí „teplomer jašteríc + najbližšia úloha“ a najstudenejšia navrchu je to, čo treba riešiť. Malý 2×2 variant sa dá pridať ako druhý widget v `app.json`.
+

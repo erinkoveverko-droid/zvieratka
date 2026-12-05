@@ -4,8 +4,8 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 
 ## Koreň
 - `App.tsx` — taby Terárium / Úlohy / Vitrína / Nastavenia (+ Galéria z Nastavení), modály; `commit()` = uloženie + preplánovanie notifikácií
-- `index.ts` — vstup Expo
-- `app.json` — Expo konfigurácia (package `sk.erikharangozo.zvieratka`, plugin expo-notifications)
+- `index.ts` — vstup Expo + registrácia úlohy widgetu (Android)
+- `app.json` — Expo konfigurácia (package `sk.erikharangozo.zvieratka`, pluginy notifikácie, zvuk, widget `Terarium` 4×2, obnova 1 h)
 - `CLAUDE.md`, `AGENTS.md` — pokyny pre Claude
 - `scripts/moodboard.ts` — generuje `docs/faza1/moodboard.html` z `src/art` (`npm run moodboard`)
 - `scripts/terarium-snimky.cjs` — zložený screenshot terária (deň/studené/noc) + FPS → `docs/faza3/terarium.jpg` (`npm run web:terarium`)
@@ -16,6 +16,8 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `scripts/prostredie-snimky.cjs` — Playwright: darí sa/nedarí sa, jasno/dážď/sneh (Open-Meteo podvrhnuté), termokamera deň/noc, zoom kolieskom + ťuk → karta, Nastavenia počasie, FPS ≥ 27 → `docs/faza7/prostredie.jpg` (`npm run web:prostredie`)
 - `scripts/zvuky.ts` — vypáli syntézu do `assets/sounds/*.wav` (`npm run zvuky`)
 - `scripts/zvuky-snimky.cjs` — Playwright: ťuk = sklo, cvrčky + lov (cvrlik/šuchot/jazyk), vypínač v Nastaveniach, WAV načítané → `docs/faza8/zvuky.jpg` (`npm run web:zvuky`)
+- `scripts/widget-data.ts`, `scripts/widget-snimky.cjs` — Playwright: náhľad widgetu (deň/zle/prázdne) → `docs/faza9/widget.jpg` + `assets/widget-nahlad.png` (`npm run web:widget`)
+- `assets/widget-nahlad.png` — obrázok widgetu vo výbere widgetov Androidu
 - `assets/sounds/` — syntetizované WAV (22 kHz mono), generuje `npm run zvuky`
 - `public/` — pri web exporte sa sem kopíruje `canvaskit.wasm` (gitignore)
 - `.github/workflows/android-apk.yml` — build APK → release `najnovsia` (ignoruje zmeny len v docs/*.md)
@@ -40,6 +42,10 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `logic/zvuky.ts` — nastavenie zvukov (zapnuté/okolie, `PREDVOLENE_ZVUKY`), `HLASITOST`, `ODSTUP`, `makeStrazca` (odstupy, max 3/s), `dalsieCvrliknutie`
 - `zvuk/synteza.ts` — syntéza zvukov (cvrček, šuchot, jazyk, lampa, sklo, liahnutie, trofej) + `wav()`
 - `zvuk/prehravac.ts` — expo-audio: `zahraj(zvuk)`, `nacitajZvuky`/`ulozZvuky` (`zvieratka:zvuky`), `__zvuky` záznam pre Playwright
+- `logic/widget.ts` — Fáza 9: `stavWidgetu` (riadky od najstudenejšej, najbližšia úloha, hláška), `teplomerSvg` (vitrážový teplomer), `riadkovPreVysku`, `OBNOVA_MS`
+- `widget/TerariumWidget.tsx` — widget z FlexWidget/TextWidget/SvgWidget, ťuk = OPEN_APP
+- `widget/obnova.tsx` — `widgetTaskHandler` (Android volá bez appky, dáta len číta), `obnovWidget` (z `commit`, debounce 1,5 s), `pridajNaPlochu`
+- `widget/NahladWidgetu.tsx` — ten istý strom ako View/Text/SvgXml (náhľad v Nastaveniach a na webe)
 - `logic/kamera.ts` — kamera terária: `zoomOkolo`, `posun`, `pinch`, `obmedz`, `naSvet`
 - `logic/random.ts` — rng (mulberry32), newId
 - `creature/chain.ts` — spike: reťaz bodov (už nepoužívaná), `makeFpsMeter`, `shouldDraw`
@@ -69,13 +75,14 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `ulohy/KartaJasterice.tsx` — karta: meno, hláška, teplota, vek, rodný list, povaha, podúlohy, zrušenie; hrob → Pochovať
 - `ulohy/Zacinam.tsx` — ▶ Začínam 2 min (aj liahnutie)
 - `ulohy/spolocne.tsx` — Tlacidlo, Cip, Karta, štýly „Kostolná noc“
-- `nastavenia/NastaveniaScreen.tsx` — zvuky (Fáza 8), spánok po dňoch, dovolenka/choroba, list odpustenia, štatistiky, Galéria
+- `nastavenia/NastaveniaScreen.tsx` — zvuky (Fáza 8), widget (náhľad + Pridať na plochu), spánok po dňoch, dovolenka/choroba, list odpustenia, štatistiky, Galéria
 - `vitrina/VitrinaScreen.tsx` — tab „🏅 Vitrína“: Trofeje (mriežka, detail so svetelným pásom, Uložiť obrázok) / Cintorín (náhrobky s epitafom); `VitrinaHost(.web).tsx` načíta Skiu; `ulozObrazok(.web).ts` = PNG → Zdieľať / stiahnuť
 - `assets/fonts/` — Fraunces SemiBold + Italic (OFL) pre trofej
 
 ## tests/
 - `smrt.test.ts` — prevrátenie plynulé, póza na chrbte, jama a ťahanie, pochovanie, cintorín/epitaf, najväčší úspech, dátumy, Voronoi bez dier
 - `prostredie.test.ts` — pohoda, prostredie, Open-Meteo parsovanie a nálada, kamera (zoom/posun/pinch/hranice), termo paleta, dekorácie mimo prekážok
+- `widget.test.ts` — widget = teploty appky, poradie, mŕtva, najbližšia úloha/meškanie, výška → riadky, teplomer SVG, obnova 1 h bez časovačov
 - `zvuky.test.ts` — syntéza (deterministická, špička, bez cvaknutí, výšky), WAV = assets, vypínač/okolie, strážca, riedke cvrčky
 - `lov.test.ts` — lov 5–30 s, všetky fázy, nikdy sa nezasekne (8 terárií, deň/noc), krádeže, studená neloví, cvrček v skle, odchod
 - `cvrcky-data.test.ts` — koľko cvrčkov za čo, limit, zjedla, rozlúčka a odchod
@@ -86,6 +93,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature.test.ts` — genóm, kostra, vzory, sklo, rýchlosť generovania
 
 ## docs/
+- `faza9/widget.jpg` — náhľad widgetu: bežný deň, zle (mŕtva + meškanie), prázdne
 - `faza8/zvuky.jpg` — terárium so záznamom zvukov, Nastavenia → Zvuky, priebehy všetkých WAV
 - `faza7/prostredie.jpg` — darí sa/nedarí sa, dážď, sneh, termokamera deň/noc, zoom, karta v zoome
 - `faza6/smrt.jpg` — mŕtva + jama, prevrátenie, ťahanie, pochovanie, vitrína, detail trofeje, cintorín

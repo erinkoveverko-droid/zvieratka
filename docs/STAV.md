@@ -2,7 +2,12 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
-AUTO: Fáza 9 beží (začaté 2026-12-05 03:08)
+## 5. 12. 2026 — Fáza 9 (widget na ploche)
+AUTO: Fáza 9 hotová → Fáza 10
+- **Hotové:** widget `Terarium` 4×2 (react-native-android-widget 0.26, mení veľkosť): vitrážové teplomery jašteríc od najstudenejšej (mŕtve navrchu s ✝, vajíčka dole, „+ N ďalšie“), najbližšia úloha s termínom/meškaním, suchá hláška, čas prepočtu. Ťuk otvorí appku. Nastavenia → náhľad + „Pridať na plochu“.
+- **Obnova:** z appky po každej zmene (debounce 1,5 s) a pri odchode do pozadia; Android sám raz za hodinu (widget dáta len číta, nič nebeží na pozadí). Logika `src/logic/widget.ts` = tie isté výpočty ako appka.
+- **Overené:** testy 80/80, `npm run kontrola` + nový `web:widget` (`docs/faza9/widget.jpg`), APK build v Actions prešiel (receiver widgetu aj písmo v APK). Na Androide som widget nevidel → Erik.
+- **Ďalej:** Fáza 10 — leštenie (technická časť), voľby v `docs/OTAZKY.md`.
 
 ## 5. 12. 2026 — Fáza 8 (zvuky)
 AUTO: Fáza 8 hotová → Fáza 9
