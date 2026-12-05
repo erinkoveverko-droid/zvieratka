@@ -2,7 +2,13 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
-AUTO: Fáza 7 beží (začaté 2026-12-05 00:38)
+## 5. 12. 2026 — Fáza 7 (prostredie, počasie, kamera, termokamera)
+AUTO: Fáza 7 hotová → Fáza 8
+- **Hotové:** rastliny pri stenách, miska s vodou, mach; podľa pohody (priemerná teplota) kvitnú / šednú, zarastajú, voda sa kalí, lampa blikne. Počasie Open-Meteo (Bratislava, mesto v Nastaveniach) → slnko z okna, kvapky, námraza, závoj. Dva prsty = zoom/posun, ťuk = karta aj v zoome. 🌡 termokamera (paleta železo 12–40 °C, skutočná teplota jašteríc, vidí v noci).
+- **Výkon:** statické vrstvy vypálené do obrázkov → web 30 FPS vo všetkých režimoch (termo aj dážď). Zoom na webe ~24 FPS = softvérové GPU (viac pixelov), stará verzia pri DSF 2 tiež ~21.
+- **Overené:** testy 65/65, `npm run kontrola` + nový `web:prostredie` (`docs/faza7/prostredie.jpg`); `web:cyklus` vynúti 🧪 Deň (v noci jašterice spia, padalo aj na Fáze 6). Open-Meteo z cloudu blokované → overené s podvrhnutou odpoveďou.
+- **Erik:** FPS na mobile so všetkým, zoom, skutočné počasie + voľby v `docs/OTAZKY.md` (písma appky odložené na Fázu 10).
+- **Ďalej:** Fáza 8 — zvuky.
 
 ## 5. 12. 2026 — Fáza 6 (smrť, hroby a trofeje)
 AUTO: Fáza 6 hotová → Fáza 7

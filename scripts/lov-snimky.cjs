@@ -19,6 +19,8 @@ const { extname, join } = require('node:path');
   const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: Number(process.env.DSF ?? 2) });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Fáza 7: počasie (Open-Meteo) je z cloudu blokované → prázdna odpoveď, nech v konzole nie je sieťová chyba
+  await page.route(/open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', body: '{}' }));
   const t = Date.now();
   const v1 = { version: 1, pet: null, log: [], graveyard: [], tasks: ['A', 'B', 'C'].map((x) => ({ id: x, when: '', what: x, category: 'skola', due: t + 86400000, createdAt: t, startedAt: t })) };
   await page.addInitScript((raw) => { if (!localStorage.getItem('zvieratka:v1')) localStorage.setItem('zvieratka:v1', raw); }, JSON.stringify(v1));

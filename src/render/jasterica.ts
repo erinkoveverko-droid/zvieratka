@@ -26,8 +26,9 @@ function cesta(pts: Bod[]) {
 }
 
 /** Obrys tela (na tieň). */
-function obrysTela(k: Jasterica['kostra']) {
-  const { stavce, r } = k;
+export function obrysTela(k: Jasterica['kostra'], f = 1) {
+  const { stavce } = k;
+  const r = f === 1 ? k.r : k.r.map((x) => x * f);
   const lavy: Bod[] = [];
   const pravy: Bod[] = [];
   stavce.forEach((st, i) => {
@@ -49,9 +50,9 @@ export type Vyraz = {
 };
 
 /** Tieň (svetlo zhora zľava): obrys tela, nohy, prsty farbou `tien`. */
-export function kresliTien(c: SkCanvas, k: Jasterica['kostra'], tien: ReturnType<typeof Skia.Paint>) {
+export function kresliTien(c: SkCanvas, k: Jasterica['kostra'], tien: ReturnType<typeof Skia.Paint>, dx = 2.2, dy = 3) {
   c.save();
-  c.translate(2.2, 3);
+  c.translate(dx, dy);
   c.drawPath(obrysTela(k), tien);
   const tienCiara = tien.copy();
   tienCiara.setStyle(PaintStyle.Stroke);

@@ -25,6 +25,8 @@ const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 390, height: Number(process.env.VYSKA ?? 780) }, deviceScaleFactor: 1 });
 const errors = [];
 page.on('pageerror', (e) => errors.push(String(e)));
+  // Fáza 7: počasie (Open-Meteo) je z cloudu blokované → prázdna odpoveď, nech v konzole nie je sieťová chyba
+  await page.route(/open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', body: '{}' }));
 await page.goto(`http://localhost:${port}/`);
 for (const k of kliky) { await page.getByText(k).first().click({ timeout: 20000 }); await page.waitForTimeout(300); }
 await page.waitForTimeout(4000);

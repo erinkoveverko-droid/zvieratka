@@ -10,7 +10,8 @@ import type { Bod } from './skeleton';
 import { krokCvrcka, uniknut, viditelny, type Cvrcek, type Hrozba } from './cvrcky';
 
 export type Kruh = Bod & { r: number };
-export type Svet = { w: number; h: number; kamene: Kruh[]; lampa: Kruh; ukryt: Kruh };
+/** Fáza 7: `voda` (miska) je zároveň v `kamene` — prekážka ako kameň, kreslí sa inak. */
+export type Svet = { w: number; h: number; kamene: Kruh[]; lampa: Kruh; ukryt: Kruh; voda?: Kruh };
 
 export type Cinnost = 'tulanie' | 'pauza' | 'vyhrievanie' | 'ukryt' | 'spanok' | 'skumanie' | 'utek' | 'lov' | 'odchod';
 
@@ -64,13 +65,15 @@ export function makeSvet(w: number, h: number, seed = 7): Svet {
   const kamene: Kruh[] = [];
   const lampa = { x: w * 0.72, y: h * 0.24, r: Math.min(w, h) * 0.2 };
   const ukryt = { x: w * 0.26, y: h * 0.78, r: Math.min(w, h) * 0.2 };
+  const voda = { x: w * 0.2, y: h * 0.32, r: 30 };
+  kamene.push(voda);
   let pokusy = 0;
-  while (kamene.length < 3 && pokusy++ < 200) {
+  while (kamene.length < 4 && pokusy++ < 200) {
     const k = { x: w * (0.15 + 0.7 * r()), y: h * (0.15 + 0.7 * r()), r: 28 + 26 * r() };
     const daleko = [lampa, ukryt, ...kamene].every((o) => Math.hypot(o.x - k.x, o.y - k.y) > o.r + k.r + 70);
     if (daleko) kamene.push(k);
   }
-  return { w, h, kamene, lampa, ukryt };
+  return { w, h, kamene, lampa, ukryt, voda };
 }
 
 export function makeZviera(id: number, j: Jasterica, svet: Svet, seed: number, teplota = 0.6, vek = 0, kde?: Bod): Zviera {

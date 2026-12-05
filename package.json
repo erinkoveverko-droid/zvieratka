@@ -38,8 +38,9 @@
     "web:terarium": "node scripts/terarium-snimky.cjs",
     "web:cyklus": "node scripts/cyklus.cjs",
     "web:lov": "node scripts/lov-snimky.cjs",
-    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent && npm run web:cyklus --silent && npm run web:lov --silent && npm run web:smrt --silent",
-    "web:smrt": "node scripts/smrt-snimky.cjs"
+    "kontrola": "npm test --silent && tsc --noEmit && npm run web:export --silent && npm run web:screenshot --silent && npm run web:galeria --silent && npm run web:cyklus --silent && npm run web:lov --silent && npm run web:smrt --silent && npm run web:prostredie --silent",
+    "web:smrt": "node scripts/smrt-snimky.cjs",
+    "web:prostredie": "node scripts/prostredie-snimky.cjs"
   },
   "private": true
 }

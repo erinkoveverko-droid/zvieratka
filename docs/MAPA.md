@@ -13,6 +13,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `scripts/cyklus.cjs` — Playwright: v1 dáta → migrácia → nová úloha → liahnutie → hotovo → rozlúčkové cvrčky zjedené a odchod, kontrola localStorage → `docs/faza4/cyklus.jpg` (`npm run web:cyklus`)
 - `scripts/smrt-snimky.cjs` — Playwright: mŕtva na chrbte, 🧪 Smrť (prevrátenie), ťahanie do jamy + pochovanie (localStorage), Vitrína, detail trofeje, Uložiť PNG, Cintorín → `docs/faza6/smrt.jpg` (`npm run web:smrt`)
 - `scripts/lov-snimky.cjs` — Playwright: 🧪 + Cvrček ×6, výrezy fáz lovu (spomalený výpad/jazyk), trvania lovov 5–30 s → `docs/faza5/lov.jpg` (`npm run web:lov`)
+- `scripts/prostredie-snimky.cjs` — Playwright: darí sa/nedarí sa, jasno/dážď/sneh (Open-Meteo podvrhnuté), termokamera deň/noc, zoom kolieskom + ťuk → karta, Nastavenia počasie, FPS ≥ 27 → `docs/faza7/prostredie.jpg` (`npm run web:prostredie`)
 - `public/` — pri web exporte sa sem kopíruje `canvaskit.wasm` (gitignore)
 - `.github/workflows/android-apk.yml` — build APK → release `najnovsia` (ignoruje zmeny len v docs/*.md)
 
@@ -21,6 +22,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `types.ts` — v1 typy (len pre migráciu) + kategórie
 - `storage.ts` — `nacitaj` (v2, inak migrácia v1; v1 kľúč sa nemaže, záloha `zvieratka:v1:zaloha`), `uloz`
 - `notifications.ts` — kanál, povolenia, `rescheduleNotifications` (plán z `logic/notifikacie.ts`)
+- `pocasie.ts` — Fáza 7: načítanie/uloženie nastavenia počasia (`zvieratka:pocasie`), `obnovPocasie` (Open-Meteo, max raz za 30 min), `najdiMiesto` (geokódovanie)
 - `theme.ts` — farby + formátovanie dátumov
 - `logic/health.ts` — v1 zdravie (`healthAt`, `causeOfDeath`), už len pre migráciu
 - `logic/teplota.ts` — teplota = zdravie per jašterica (`teplotaAt`, `vekAt`, `kedyKlesne`, `zapis`, pauzy, °C, príčina smrti)
@@ -30,11 +32,15 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `logic/hlasky.ts` — čo jašterica hovorí na karte
 - `logic/dennoc.ts` — deň/noc podľa rozvrhu spánku (po dňoch), súmrak, ospalosť (`denNoc`, `koniecNoci`, `dnesneVstavanie`, `TESTOVACI_ROZVRH` = predvolený)
 - `logic/pamat.ts` — epitaf podľa povahy, `najvacsiUspech` (trofej), `dlzkaZivota`, `obdobie`, `uspechTrofeje`
+- `logic/prostredie.ts` — `pohoda` terária (priemerná teplota živých), `prostredie(p)` → šedosť, kvety, mach, kal, blikanie lampy
+- `logic/pocasie.ts` — Open-Meteo: URL, `parsujPocasie` (WMO kód → typ), `parsujMiesto`, `naladaPocasia` (závoj, slnko, kvapky, námraza), `popisPocasia`
+- `logic/kamera.ts` — kamera terária: `zoomOkolo`, `posun`, `pinch`, `obmedz`, `naSvet`
 - `logic/random.ts` — rng (mulberry32), newId
 - `creature/chain.ts` — spike: reťaz bodov (už nepoužívaná), `makeFpsMeter`, `shouldDraw`
 - `creature/motion.ts` — pohyb tela: `makeRig`, `makeTelo`, `krokTela` (chrbtica, nohy IK + kroky), `napozuj` → kostra na kreslenie
 - `creature/behavior.ts` — správanie v teráriu: `makeSvet`, `makeZviera` (voliteľne na mieste), `miestoVajicka`, `krokTerarium` (aj cvrčky + udalosti zjedla/odisla), `tempo`, `cielFps`, `miestoNaSpanie`; lov (`skusLov`, `krokLovu`: zbadanie → plíženie → výpad → jazyk → prehltnutie, `hrotJazyka`), odchod na slobodu
 - `creature/cvrcky.ts` — cvrčky: `makeCvrcek` (padá zhora), `krokCvrcka` (skok pred hrozbou, chôdza, úkryt, cvrlikanie, únava), `uniknut`
+- `creature/dekoracie.ts` — `makeDekoracie(svet)`: rastliny pri stenách (listy, kvety), fľaky machu; miska s vodou je `svet.voda` (aj v `svet.kamene`)
 - `creature/smrt.ts` — smrť: `prevrat(t)` (potácanie → na chrbát → krížiky), `osTela`, `pozaMrtvej` (skrčené nožičky), jama `miestoHrobu`/`nadJamou`, `posunTelo` (ťahanie), `pochovanie`
 - `creature/genome.ts` — gény tela, osobnosť (8 čŕt), meno, rodný list zo semienka (`makeGenom`)
 - `creature/skeleton.ts` — chrbtica (stavce), polomery, nohy+prsty, golier/hrebeň/ostne/rohy, oči (`makeKostra`)
@@ -43,12 +49,14 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature/lizard.ts` — `makeJasterica(seed)` = všetko dokopy + čas generovania
 - `render/trofej.ts` — trofej 1000 × 1250: medailón (prstenec s nápisom po oblúku, veniec skla, Voronoi vnútro, jašterica, stuha s menom), tabuľka úspechu; `kresliLesk` = svetelný pás + iskry
 - `render/cvrcek.ts` — Skia cvrček zhora (sklo + olovo, tieň podľa výšky, schovaný = len tykadlá)
+- `render/prostredie.ts` — `kresliZem` (zem, mach, kamene, miska), `kresliRastliny`, `kresliNaladu` (počasie), termo: `kresliTermoPozadie`, `kresliTermoJastericu`; `naObrazok` = statická vrstva vypálená do obrázka, `polozObrazok`
 - `render/jasterica.ts` — Skia (voliteľne napózovaná kostra + výraz: oči, zívanie, jazyk; `kresliTien`): tieň, nohy, telo cez drawVertices (textúra na páse pozdĺž chrbtice), ozdoby, oči
 - `galeria/GaleriaScreen.tsx` — tab „🎨 Galéria“: 24 jašteríc na jednom plátne, posuvníky, detail; `GaleriaHost(.web).tsx` načíta Skiu
-- `terarium/TerariumScreen.tsx` — terárium: obyvatelia z dát (živé, vajíčka, mŕtve na chrbte + jama a ťahanie prstom, na rozlúčke), cvrčky podľa dát (`onZjedla`, `onOdisla`), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
+- `terarium/TerariumScreen.tsx` — terárium (Fáza 7: dekorácie podľa pohody, nálada počasia, posun/zoom, termokamera 🌡 + legenda, statické vrstvy ako obrázky): obyvatelia z dát (živé, vajíčka, mŕtve na chrbte + jama a ťahanie prstom, na rozlúčke), cvrčky podľa dát (`onZjedla`, `onOdisla`), ťuk → karta, lampa/kamene/kôra, 30/10 FPS, 🧪 testovacie ovládače; `TerariumHost(.web).tsx` načíta Skiu
 - `art/voronoi.ts` — Voronoi bunky ako polygóny v kruhu (pozadie trofeje)
 - `art/palettes.ts` — 21 paliet skla (reálne/vymyslené), `skloPri(farba, teplota, vek)`
 - `art/color.ts` — hex, mix, kontrast, sýtosť, šedá
+- `art/termo.ts` — termokamera: paleta „železo“ 12–40 °C (`termoRgb`, `termoFarba`), teploty scény, jašterica jadro/povrch
 - `art/ui.ts` — smer UI „Kostolná noc“ (+ alternatívy), tvary, písmo
 - `ulohy/UlohyScreen.tsx` — zoznam úloh (jašterica, °C, termín, ▶), trofeje
 - `ulohy/UlohaForm.tsx` — nová úloha (jednorazová/oblasť), `VyberTerminu`
@@ -61,6 +69,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 
 ## tests/
 - `smrt.test.ts` — prevrátenie plynulé, póza na chrbte, jama a ťahanie, pochovanie, cintorín/epitaf, najväčší úspech, dátumy, Voronoi bez dier
+- `prostredie.test.ts` — pohoda, prostredie, Open-Meteo parsovanie a nálada, kamera (zoom/posun/pinch/hranice), termo paleta, dekorácie mimo prekážok
 - `lov.test.ts` — lov 5–30 s, všetky fázy, nikdy sa nezasekne (8 terárií, deň/noc), krádeže, studená neloví, cvrček v skle, odchod
 - `cvrcky-data.test.ts` — koľko cvrčkov za čo, limit, zjedla, rozlúčka a odchod
 - `ulohy.test.ts` — v2: vajíčko, liahnutie, chladnutie, smrť, trofej, oblasť, odpustenie, pauzy, nočný kľud, notifikácie, migrácia, úložisko, celý cyklus
@@ -70,6 +79,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature.test.ts` — genóm, kostra, vzory, sklo, rýchlosť generovania
 
 ## docs/
+- `faza7/prostredie.jpg` — darí sa/nedarí sa, dážď, sneh, termokamera deň/noc, zoom, karta v zoome
 - `faza6/smrt.jpg` — mŕtva + jama, prevrátenie, ťahanie, pochovanie, vitrína, detail trofeje, cintorín
 - `faza5/lov.jpg` — fázy lovu (výrezy) + terárium po hostine
 - `faza4/cyklus.jpg` — celý cyklus na webe (migrácia → vajíčko → liahnutie → hotovo, nastavenia)

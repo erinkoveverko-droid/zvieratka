@@ -16,6 +16,8 @@ import {
 import { teplotaAt, vekAt } from './src/logic/teplota';
 import { dnesneVstavanie } from './src/logic/dennoc';
 import TerariumHost from './src/terarium/TerariumHost';
+import { nacitajPocasie, obnovPocasie, ulozPocasie } from './src/pocasie';
+import { PREDVOLENE_POCASIE, platne, type NastaveniePocasia } from './src/logic/pocasie';
 import type { Obyvatel } from './src/terarium/TerariumScreen';
 import GaleriaHost from './src/galeria/GaleriaHost';
 import VitrinaHost from './src/vitrina/VitrinaHost';
@@ -55,6 +57,27 @@ function ukazVstal(d: DataV2, now: number) {
 function Main() {
   const [data, setData] = useState<DataV2 | null>(null);
   const [now, setNow] = useState(Date.now());
+  // Fáza 7: počasie (Open-Meteo), obnova max raz za 30 min, len pri otvorenej appke
+  const [pocasieN, setPocasieN] = useState<NastaveniePocasia>(PREDVOLENE_POCASIE);
+  const pocasieRef = useRef(pocasieN);
+  pocasieRef.current = pocasieN;
+  useEffect(() => {
+    let zive = true;
+    const obnov = async (n?: NastaveniePocasia) => {
+      const nove = await obnovPocasie(n ?? pocasieRef.current);
+      if (zive && nove !== pocasieRef.current) setPocasieN(nove);
+    };
+    nacitajPocasie().then((n) => { if (zive) { setPocasieN(n); obnov(n); } });
+    const id = setInterval(() => AppState.currentState === 'active' && obnov(), 5 * 60_000);
+    const sub = AppState.addEventListener('change', (st) => st === 'active' && obnov());
+    return () => { zive = false; clearInterval(id); sub.remove(); };
+  }, []);
+  const zmenPocasie = useCallback(async (n: NastaveniePocasia) => {
+    setPocasieN(n);
+    await ulozPocasie(n);
+    const nove = await obnovPocasie(n, Date.now(), true);
+    if (nove !== n) setPocasieN(nove);
+  }, []);
   const [tab, setTab] = useState<Tab>('terarium');
   const [form, setForm] = useState(false);
   const [karta, setKarta] = useState<{ ulohaId?: string; hrobId?: string } | null>(null);
@@ -163,6 +186,7 @@ function Main() {
               obyvatelia={obyvatelia}
               rozvrh={data.rozvrh}
               vstalO={posledneVstal}
+              pocasie={pocasieN.zapnute ? platne(pocasieN.posledne, now) : null}
               onZjedla={(k) => act((d) => zjedla(d, k))}
               onOdisla={(k) => act((d, t) => odisla(d, k, t))}
               onTuk={(k) => setKarta(k.startsWith('hrob:') ? { hrobId: k.slice(5) } : { ulohaId: k })}
@@ -205,6 +229,8 @@ function Main() {
               return { ok: true, sprava: r.reakcia };
             }}
             onGaleria={() => setTab('galeria')}
+            pocasie={pocasieN}
+            onPocasie={zmenPocasie}
           />
         ) : (
           <GaleriaHost />

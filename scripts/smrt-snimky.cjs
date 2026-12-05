@@ -44,6 +44,8 @@ function data(t) {
   const page = await browser.newPage({ viewport: { width: 390, height: 780 }, deviceScaleFactor: Number(process.env.DSF ?? 1.5) });
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Fáza 7: počasie (Open-Meteo) je z cloudu blokované → prázdna odpoveď, nech v konzole nie je sieťová chyba
+  await page.route(/open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', body: '{}' }));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   const t = Date.now();
   await page.addInitScript((raw) => { if (!localStorage.getItem('zvieratka:v2')) localStorage.setItem('zvieratka:v2', raw); }, JSON.stringify(data(t)));

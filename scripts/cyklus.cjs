@@ -39,6 +39,8 @@ const RAW = JSON.stringify(V1);
   const errors = [];
   const chyby = [];
   page.on('pageerror', (e) => errors.push(String(e)));
+  // Fáza 7: počasie (Open-Meteo) je z cloudu blokované → prázdna odpoveď, nech v konzole nie je sieťová chyba
+  await page.route(/open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', body: '{}' }));
   await page.addInitScript((raw) => { if (!localStorage.getItem('zvieratka:v1')) localStorage.setItem('zvieratka:v1', raw); }, RAW);
   await page.goto(`http://localhost:${port}/`);
   const shots = [];
@@ -104,6 +106,9 @@ const RAW = JSON.stringify(V1);
 
   // 6b. Fáza 5: v teráriu zje rozlúčkové cvrčky (alebo jej ich ukradnú) a odíde na slobodu
   await klik('🦎 Terárium');
+  // v noci (podľa rozvrhu) jašterice spia a cvrčky počkajú do rána → test vynúti deň (🧪 Deň), inak by závisel od hodiny
+  await klik('🧪');
+  await klik('Deň', true);
   await page.waitForTimeout(2500);
   await snimka('7b. cvrčky v teráriu');
   const odisla = await page.waitForFunction(() => {

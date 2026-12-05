@@ -40,6 +40,12 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] **Trofej je na pozeranie krásna?** Tab **🏅 Vitrína** → ťukni trofej → svetelný pás cez sklo, nápis úlohy a dátumy na prstenci, stuha s menom, „najväčší úspech“. Skús **Uložiť obrázok** (otvorí sa Zdieľať → Fotky/Drive).
 - [ ] **Cintorín:** Vitrína → Cintorín: náhrobky v farbách jašterice, príčina smrti, epitaf podľa povahy. Sedí tón?
 
+### Fáza 7
+- [ ] **FPS na mobile so všetkým:** Terárium → 🧪 (ukáže FPS) → zapni 🌡 termokameru, priblíž dvoma prstami, prepni Dážď/Sneh/Nedarí sa. Cieľ: stále ~30 FPS, mobil sa nezohrieva. (Na webe: 30 FPS vo všetkých režimoch, `docs/faza7/prostredie.jpg`.)
+- [ ] **Zoom a posun:** dva prsty = priblíženie + posun, pri priblížení jeden prst po prázdnom mieste posúva. Vpravo hore „2.3×“ = späť na celé terárium. Ťuk na jaštericu v zoome otvorí kartu? Ťahanie mŕtvej do jamy funguje aj v zoome?
+- [ ] **Počasie naozaj:** Nastavenia → Počasie v teráriu: ukazuje skutočné počasie v Bratislave? (V cloude je Open-Meteo zablokované, overené len s podvrhnutou odpoveďou.) Skús „Iné mesto“.
+- [ ] **Prostredie nie je prehnané?** 🧪 → Darí sa (kvety na rastlinách, čistá voda) / Nedarí sa (sivé zvädnuté listy, mach, kalná voda, lampa občas blikne).
+
 ## Voľby
 
 ### Fáza 1 – Smer celej appky
@@ -274,3 +280,51 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - **Fraunces (SemiBold + Italic) pribalené v `assets/fonts` (OFL licencia), len v Skia kreslení trofeje.** Celá appka dostane písma vo Fáze 7 (podľa `art/ui.ts`).
 - Systémové písmo (na webe/Skii nemusí byť dostupné, diakritika riskantná).
 - ✅ Fraunces: zvolené už vo Fáze 1, má slovenskú diakritiku.
+
+### Fáza 7 – Čo je „celkový stav“ terária
+- **Pohoda = priemerná teplota živých jašteríc, každá nepochovaná mŕtva −0,12; prázdne terárium = neutrálne.** Po krokoch 0,1.
+- Podľa štatistík (hotové úlohy za posledných 7 dní vs. zmeškané termíny).
+- Podľa najstudenšej jašterice (prísnejšie).
+- ✅ Priemerná teplota: teplota už je „zdravie“, takže terárium ukazuje to isté čo jašterice, len celkovo. Zmena = `src/logic/prostredie.ts` (`pohoda`).
+
+### Fáza 7 – Ako sa mení prostredie
+- **Darí sa (≥ 0,6): kvety na rastlinách (0–3 na rastlinu). Nedarí sa (≤ 0,4): listy šednú a stáčajú sa, mach na zemi a kameňoch, voda kalná, pod 0,2 lampa občas blikne. Stred = nič.**
+- Navyše tráva/burina zarastá celé terárium (silnejšie, viac kreslenia).
+- Len farba (sivšie / sýtejšie), bez nových prvkov.
+- ✅ Prvá: plán hovorí „zarastá, šedne / kvitne, nesmie to byť prehnané“. Prahy v `prostredie()`.
+
+### Fáza 7 – Dekorácie
+- **2–4 sklenené rastliny pri stenách (prevísajú nad jašterice), miska s vodou (prekážka ako kameň), 3 kamene, lampa, kôra.** Miska je v `svet.kamene`, takže sa jej jašterice vyhýbajú bez ďalšej logiky.
+- Rastliny aj v strede (prekážajú pohybu a lovu).
+- Bez misky (voda len ako kaluž na zemi).
+- ✅ Prvá: nemení správanie, rastliny neprekrývajú lampu/úkryt/jamu. `src/creature/dekoracie.ts`.
+
+### Fáza 7 – Poloha pre počasie
+- **Pevné mesto, predvolene Bratislava, zmena v Nastaveniach (vyhľadanie mesta cez Open-Meteo geokódovanie).** Bez povolení.
+- GPS poloha (`expo-location`, pýta povolenie, nový natívny balík).
+- Bez počasia (vypínač je aj tak v Nastaveniach).
+- ✅ Pevné mesto: žiadne povolenie, žiadny nový balík, počasie sa mení po kilometroch nie po metroch. Obnova max raz za 30 min, len pri otvorenej appke, staršie ako 6 h sa nepoužije.
+
+### Fáza 7 – Ako počasie zmení terárium
+- **Jemný závoj farby (max 20 %) + jasno: teplé slnko z okna vľavo hore; dážď/búrka: kvapky na skle; sneh/mráz: námraza v rohoch. Pri tme slabne.** Vypálené raz do obrázka (nestojí FPS).
+- Animovaný dážď (kvapky stekajú) — krajšie, ale každý snímok práca navyše → batéria.
+- Len zmena jasu.
+- ✅ Statické: batéria je priorita. Animácia sa dá doplniť v `kresliNaladu` (`src/render/prostredie.ts`).
+
+### Fáza 7 – Ovládanie kamery
+- **Dva prsty = zoom (1–3×) + posun; pri priblížení jeden prst po prázdnom mieste posúva; tlačidlo „N×“ = späť. Ťuk = karta, ťahanie mŕtvej = hrob (ako doteraz). Na webe koliesko myši.**
+- Dvojťuk = priblížiť/oddialiť (koliduje s ťukom na kartu, ťuk by čakal).
+- Jeden prst vždy posúva (koliduje s ťahaním mŕtvej).
+- ✅ Prvá: nič existujúce sa nerozbije. `src/logic/kamera.ts` + PanResponder v `TerariumScreen`.
+
+### Fáza 7 – Termokamera
+- **Vlastné teplotné kreslenie (paleta „železo“ 12–40 °C): jašterica = skutočná teplota (°C ako na karte), chladnejší povrch, teplé jadro; horúca škvrna pod lampou, kamene pri lampe teplé, voda studená, mŕtva má teplotu zeme. Vidí aj v noci. Legenda dole.**
+- Farebný filter cez bežný obraz (jas → farba) — lacné, ale klame (svetlá jašterica by „hriala“).
+- Paleta dúha (modrá → červená) namiesto železa.
+- ✅ Vlastné: termokamera má ukazovať pravdu o teplote = zdraví. Paleta v `src/art/termo.ts` (`ZARAZKY`), dúha = výmena zarážok.
+
+### Fáza 7 – Písma celej appky (odložené z Fázy 6)
+- **Odložené na Fázu 10 (leštenie).** Fáza 7 má v pláne prostredie, počasie, kameru a termokameru; písma menia každú obrazovku a patria k celkovému leštenu.
+- Spraviť teraz (Fraunces cez expo-font na nadpisy).
+- ✅ Odložené, aby Fáza 7 ostala v rozsahu plánu.
+

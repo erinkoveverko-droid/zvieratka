@@ -1,6 +1,8 @@
 // Fáza 4: nastavenia — spánok po dňoch, dovolenka/choroba, list odpustenia, štatistiky. (Cintorín je od Fázy 6 vo Vitríne.)
 import { useState } from 'react';
 import { ScrollView, Text, TextInput, View } from 'react-native';
+import { platne, popisPocasia, type NastaveniePocasia } from '../logic/pocasie';
+import { najdiMiesto } from '../pocasie';
 import type { DataV2 } from '../model';
 import type { Rozvrh } from '../logic/dennoc';
 import { MIN_LIST, aktivnaPauza } from '../logic/ulohy';
@@ -9,7 +11,7 @@ import { Cip, Karta, Tlacidlo, UI, st } from '../ulohy/spolocne';
 const DNI = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
 const hhmm = (m: number) => `${Math.floor((m % 1440) / 60)}:${String(m % 60).padStart(2, '0')}`;
 
-export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, onList, onGaleria }: {
+export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, onList, onGaleria, pocasie, onPocasie }: {
   data: DataV2;
   now: number;
   onRozvrh: (r: Rozvrh) => void;
@@ -17,8 +19,21 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
   onKoniecPauzy: () => void;
   onList: (text: string) => { ok: boolean; sprava: string };
   onGaleria: () => void;
+  pocasie: NastaveniePocasia;
+  onPocasie: (n: NastaveniePocasia) => void;
 }) {
   const [list, setList] = useState('');
+  const [mesto, setMesto] = useState('');
+  const [hlada, setHlada] = useState<string | null>(null);
+  const hladaj = async () => {
+    setHlada('Hľadám…');
+    const m = await najdiMiesto(mesto);
+    if (!m) { setHlada('Také miesto nepoznám. Alebo nie je internet.'); return; }
+    setHlada(null);
+    setMesto('');
+    onPocasie({ ...pocasie, miesto: m, posledne: null });
+  };
+  const aktualne = platne(pocasie.posledne, now);
   const [odpoved, setOdpoved] = useState<string | null>(null);
   const pauza = aktivnaPauza(data, now);
   const posun = (i: number, kluc: 'vstavanie' | 'spanok', o: number) => {
@@ -79,6 +94,30 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
       <Tlacidlo text="Odoslať list" onPress={() => { const r = onList(list); setOdpoved(r.sprava); if (r.ok) setList(''); }} style={{ marginTop: 6 }} />
       {odpoved && <Karta style={{ marginTop: 8 }}><Text style={st.text}>{odpoved}</Text></Karta>}
 
+
+      <Text style={st.sekcia}>Počasie v teráriu</Text>
+      <Text style={[st.tichy, { marginBottom: 8 }]}>
+        Podľa počasia vonku sa mení svetlo v teráriu (dážď na skle, námraza, slnko z okna). Open-Meteo, bez polohy a účtu, raz za pol hodiny.
+      </Text>
+      <View style={st.riadok}>
+        <Cip text="Zapnuté" on={pocasie.zapnute} onPress={() => onPocasie({ ...pocasie, zapnute: true })} />
+        <Cip text="Vypnuté" on={!pocasie.zapnute} onPress={() => onPocasie({ ...pocasie, zapnute: false })} />
+      </View>
+      {pocasie.zapnute && (
+        <>
+          <Text style={[st.text, { marginTop: 8 }]}>
+            {pocasie.miesto.nazov}: {aktualne ? popisPocasia(aktualne) : 'zatiaľ nič. Bez internetu je v teráriu proste počasie „lampa“.'}
+          </Text>
+          <View style={[st.riadok, { marginTop: 8 }]}>
+            <TextInput
+              style={[st.input, { flex: 1 }]} value={mesto} onChangeText={setMesto} onSubmitEditing={hladaj}
+              placeholder="Iné mesto…" placeholderTextColor={UI.textTichy} returnKeyType="search"
+            />
+            <Tlacidlo druh="tiche" text="Nastaviť" onPress={hladaj} />
+          </View>
+          {hlada && <Text style={[st.tichy, { marginTop: 4 }]}>{hlada}</Text>}
+        </>
+      )}
 
       <Text style={st.sekcia}>Štatistiky</Text>
       <Text style={st.tichy}>
