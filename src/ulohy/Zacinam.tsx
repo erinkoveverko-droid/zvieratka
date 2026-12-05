@@ -1,4 +1,5 @@
 // ▶ Začínam: 2 minúty. Potom môžeš pokojne prestať — začať je to najťažšie.
+import { F } from '../art/ui';
 import { useEffect, useState } from 'react';
 import { Modal, StyleSheet, Text, View } from 'react-native';
 import { Tlacidlo, UI } from './spolocne';
@@ -49,8 +50,8 @@ export function Zacinam({ beh, onZavri, onHotovo }: { beh: CoBezi | null; onZavr
 const s = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.7)', justifyContent: 'center', padding: 24 },
   karta: { backgroundColor: UI.karta, borderRadius: 24, borderWidth: 2, borderColor: UI.olovo, padding: 22, alignSelf: 'stretch' },
-  liahnutie: { color: UI.akcent, fontSize: 15, textAlign: 'center', marginBottom: 8 },
-  co: { color: UI.text, fontSize: 20, fontWeight: '700', textAlign: 'center' },
-  cas: { color: UI.akcent, fontSize: 64, fontWeight: '800', textAlign: 'center', marginVertical: 12, fontVariant: ['tabular-nums'] },
-  hint: { color: UI.textTichy, fontSize: 15, textAlign: 'center', lineHeight: 21, marginBottom: 16 },
+  liahnutie: { color: UI.akcent, fontFamily: F.text, fontSize: 15, textAlign: 'center', marginBottom: 8 },
+  co: { color: UI.text, fontSize: 20, fontFamily: F.nadpis, textAlign: 'center' },
+  cas: { color: UI.akcent, fontSize: 64, fontFamily: F.tucne, textAlign: 'center', marginVertical: 12, fontVariant: ['tabular-nums'] },
+  hint: { color: UI.textTichy, fontFamily: F.text, fontSize: 15, textAlign: 'center', lineHeight: 21, marginBottom: 16 },
 });

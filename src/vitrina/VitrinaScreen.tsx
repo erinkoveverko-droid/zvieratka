@@ -1,5 +1,6 @@
 // Fáza 6: tab „Vitrína“ — trofeje (vitrážové medailóny jašteríc na slobode) a cintorín s náhrobkami.
 // Trofej: ťuk → detail so svetelným efektom a „Uložiť obrázok“ (PNG 1000 × 1250).
+import { F } from '../art/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Canvas, Picture, Skia, createPicture, useTypeface, type SkPicture } from '@shopify/react-native-skia';
@@ -192,8 +193,8 @@ const s = StyleSheet.create({
   prepinac: { flexDirection: 'row', margin: 16, marginBottom: 0, borderWidth: 2, borderColor: UI.olovo, borderRadius: 14, overflow: 'hidden' },
   seg: { flex: 1, paddingVertical: 10, alignItems: 'center', backgroundColor: UI.karta, minHeight: 44, justifyContent: 'center' },
   segOn: { backgroundColor: UI.akcent },
-  segText: { color: UI.text, fontSize: 15, fontWeight: '600' },
-  segTextOn: { color: UI.olovo, fontWeight: '800' },
+  segText: { color: UI.text, fontSize: 15, fontFamily: F.tucne },
+  segTextOn: { color: UI.olovo, fontFamily: F.tucne },
   mriezka: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 14 },
   ram: { borderRadius: 14, overflow: 'hidden', borderWidth: 2, borderColor: UI.olovo, backgroundColor: '#08080b' },
   detail: { flex: 1, backgroundColor: 'rgba(5,5,8,0.94)', alignItems: 'center', justifyContent: 'center', padding: 12 },
@@ -204,9 +205,9 @@ const s = StyleSheet.create({
   kriz: { width: 22, height: 30, marginBottom: 8 },
   krizV: { position: 'absolute', left: 8, top: 0, width: 6, height: 30, backgroundColor: TMAVY, borderRadius: 2 },
   krizH: { position: 'absolute', left: 0, top: 8, width: 22, height: 6, backgroundColor: TMAVY, borderRadius: 2 },
-  meno: { color: TMAVY, fontSize: 17, fontWeight: '800' },
-  datum: { color: '#2e2b33', fontSize: 12, marginTop: 2 },
-  pricina: { color: '#2e2b33', fontSize: 12, marginTop: 6, textAlign: 'center', fontStyle: 'italic' },
-  epitaf: { color: TMAVY, fontSize: 13, marginTop: 8, textAlign: 'center' },
+  meno: { color: TMAVY, fontSize: 17, fontFamily: F.nadpis },
+  datum: { color: '#2e2b33', fontFamily: F.text, fontSize: 12, marginTop: 2 },
+  pricina: { color: '#2e2b33', fontFamily: F.kurziva, fontSize: 12, marginTop: 6, textAlign: 'center' },
+  epitaf: { color: TMAVY, fontFamily: F.text, fontSize: 13, marginTop: 8, textAlign: 'center' },
   hlina: { width: '112%', height: 14, borderRadius: 8, backgroundColor: '#4a3322', marginTop: -4, borderWidth: 2, borderColor: TMAVY },
 });

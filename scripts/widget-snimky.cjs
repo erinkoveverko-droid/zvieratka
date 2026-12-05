@@ -27,7 +27,7 @@ const { extname, join } = require('node:path');
     await page.clock.setSystemTime(now);
     await page.addInitScript((raw) => localStorage.setItem('zvieratka:v2', raw), JSON.stringify(data));
     await page.goto(`http://localhost:${port}/`);
-    await page.getByText('⚙ Nastavenia').first().click({ timeout: 20000 });
+    await page.getByRole('tab', { name: 'Nastavenia' }).first().click({ timeout: 20000 });
     const w = page.getByTestId('nahlad-widgetu');
     await w.scrollIntoViewIfNeeded();
     await page.waitForTimeout(500);

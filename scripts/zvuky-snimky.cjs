@@ -28,12 +28,12 @@ const { extname, join } = require('node:path');
   await page.goto(`http://localhost:${port}/`);
   const log = () => page.evaluate(() => [...(globalThis.__zvuky ?? [])]);
   const vymaz = () => page.evaluate(() => { globalThis.__zvuky.length = 0; });
-  await page.getByText('🦎 Terárium').first().click({ timeout: 20000 });
+  await page.getByRole('tab', { name: 'Terárium' }).first().click({ timeout: 20000 });
   await page.getByText('ťukni a zmizne').first().click({ timeout: 20000 });
   await page.getByText('🧪').first().click({ timeout: 20000 });
   await page.getByText('Deň', { exact: true }).click();
   await page.waitForTimeout(3000);
-  const box = await page.getByLabel('Terárium').boundingBox();
+  const box = await page.getByLabel('Plocha terária').boundingBox();
   // ťuk na prázdne sklo (roh pri dolnej stene)
   await page.mouse.click(box.x + 12, box.y + box.height - 12);
   await page.waitForTimeout(400);
@@ -48,20 +48,20 @@ const { extname, join } = require('node:path');
   }
   const terarium = (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
   // Nastavenia: vypnúť → ťuk nič; zapnúť → ukážkový ťuk
-  await page.getByText('⚙ Nastavenia').first().click();
+  await page.getByRole('tab', { name: 'Nastavenia' }).first().click();
   await page.getByText('Zvuky', { exact: true }).scrollIntoViewIfNeeded();
   await page.getByText('Zvuky', { exact: true }).evaluate((el) => el.scrollIntoView({ block: 'start' }));
   await page.waitForTimeout(300);
   const nastavenia = (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64');
   await page.getByText('Vypnuté').first().click();
   await vymaz();
-  await page.getByText('🦎 Terárium').first().click();
+  await page.getByRole('tab', { name: 'Terárium' }).first().click();
   await page.waitForTimeout(800);
   await page.mouse.click(box.x + 12, box.y + box.height - 12);
   await page.waitForTimeout(6000);
   const vypnute = await log();
   await page.reload();
-  await page.getByText('⚙ Nastavenia').first().click({ timeout: 20000 });
+  await page.getByRole('tab', { name: 'Nastavenia' }).first().click({ timeout: 20000 });
   const ulozene = await page.evaluate(() => localStorage.getItem('zvieratka:zvuky'));
   await page.getByText('Zapnuté').first().click();
   await page.waitForTimeout(400);

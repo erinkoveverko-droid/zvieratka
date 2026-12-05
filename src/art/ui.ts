@@ -50,9 +50,17 @@ export const TVAR = {
   dotyk: 48,         // min. veľkosť dotykovej plochy
 };
 
-/** Písmo: nadpisy a mená jašteríc / text. Načítanie fontov až vo fáze 7 (expo-font). */
+/** Písmo: nadpisy a mená jašteríc / text. Fáza 10: načítané cez expo-font v App.tsx (`SUBORY_PISIEM`). */
 export const PISMO = {
   nadpis: 'Fraunces',              // 600, mená jašteríc, nadpisy, trofeje
   text: 'Atkinson Hyperlegible',   // texty, tlačidlá, čísla
   velkosti: { titul: 28, nadpis: 20, text: 16, drobne: 13 },
 };
+
+/** Fáza 10: rodiny písma v RN štýloch. Vlastné písmo na Androide nemá syntetickú hrúbku → každá hrúbka = vlastná rodina, bez fontWeight. */
+export const F = {
+  nadpis: 'Fraunces-SemiBold',
+  kurziva: 'Fraunces-Italic',
+  text: 'Atkinson',
+  tucne: 'Atkinson-Bold',
+} as const;

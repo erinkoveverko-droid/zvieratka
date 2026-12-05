@@ -2,7 +2,12 @@
 
 Sem sa po každej fáze zapíše: čo sa spravilo, čo sa rozhodlo, čo Erik testoval a čo ostalo otvorené. Najnovšie hore.
 
-AUTO: Fáza 10 beží (začaté 2026-12-05 03:32)
+## 5. 12. 2026 — Fáza 10 (leštenie, technická časť)
+AUTO: Fáza 10 (technická časť) hotová → koniec, čaká sa na Erika
+AUTO: KONIEC – čaká na Erika
+- **Hotové:** písma celej appky (Fraunces nadpisy/mená, Atkinson Hyperlegible text, expo-font), vitrážové ikony tabov namiesto emoji, prístupnosť (hitSlop 48 dp, popisy ikonových tlačidiel, role tabov), štatistiky na 2-týždňový test (Nastavenia: 14 dní / terárium / v1, začaté-hotové-načas, 📤 Zdieľať text).
+- **Overené:** testy 83/83, `npm run kontrola` + nový `web:obrazovky` (`docs/faza10/obrazovky.jpg`); výkon web: pokoj 0,4 ms/snímok, prostredie 26–30 FPS, lov ~2 ms/snímok.
+- **Čaká na Erika:** 2 týždne používania → poslať štatistiky; mobilné kontroly a všetky voľby v `docs/OTAZKY.md`, súhrn `docs/reporty/2026-12-05_ZAVER.md`.
 
 ## 5. 12. 2026 — Fáza 9 (widget na ploche)
 AUTO: Fáza 9 hotová → Fáza 10

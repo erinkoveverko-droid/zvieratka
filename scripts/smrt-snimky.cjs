@@ -80,7 +80,7 @@ function data(t) {
     const L = globalThis.__terarium; const z = L.mrtve[0]; const m = L.mierka; const i = Math.floor(z.telo.px.length * 0.3);
     return { x: z.telo.px[i] * m, y: z.telo.py[i] * m, jx: L.jama.x * m, jy: L.jama.y * m };
   });
-  const box = await page.locator('[aria-label="Terárium"]').first().boundingBox();
+  const box = await page.locator('[aria-label="Plocha terária"]').first().boundingBox();
   await page.mouse.move(box.x + k0.x, box.y + k0.y);
   await page.mouse.down();
   for (let s = 1; s <= 20; s++) {
@@ -97,7 +97,7 @@ function data(t) {
 
   // vitrína (najprv zavrieť správu o pochovaní)
   await page.getByText('ťukni a zmizne').first().click({ timeout: 3000 }).catch(() => {});
-  await page.getByText('🏅 Vitrína').click();
+  await page.getByRole('tab', { name: 'Vitrína' }).click();
   await page.waitForTimeout(2500);
   await snimka('vitrína: trofeje');
   await page.locator('[aria-label^="Trofej Žabuľa"]').first().click();

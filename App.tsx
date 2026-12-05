@@ -1,7 +1,11 @@
 // Fáza 4: appka v2 — terárium (hlavná), úlohy, nastavenia. Dáta v2 (`src/model.ts`), migrácia z v1 pri prvom štarte.
+import { F } from './src/art/ui';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
+import { useFonts } from 'expo-font';
+import { SvgXml } from 'react-native-svg';
+import { ikonaTabu, type IkonaTabu } from './src/art/ikony';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -85,6 +89,13 @@ function Main() {
     if (nove !== n) setPocasieN(nove);
   }, []);
   const [tab, setTab] = useState<Tab>('terarium');
+  // Fáza 10: písma celej appky (Fraunces na nadpisy a mená, Atkinson Hyperlegible na text). Chyba načítania → systémové písmo.
+  const [pismaOk, pismaChyba] = useFonts({
+    [F.nadpis]: require('./assets/fonts/Fraunces_600SemiBold.ttf'),
+    [F.kurziva]: require('./assets/fonts/Fraunces_400Regular_Italic.ttf'),
+    [F.text]: require('./assets/fonts/AtkinsonHyperlegible_400Regular.ttf'),
+    [F.tucne]: require('./assets/fonts/AtkinsonHyperlegible_700Bold.ttf'),
+  });
   const [form, setForm] = useState(false);
   const [karta, setKarta] = useState<{ ulohaId?: string; hrobId?: string } | null>(null);
   const [beh, setBeh] = useState<CoBezi | null>(null);
@@ -153,7 +164,7 @@ function Main() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [kluc]);
 
-  if (!data) {
+  if (!data || (!pismaOk && !pismaChyba)) {
     return (
       <View style={[s.screen, { justifyContent: 'center', alignItems: 'center' }]}>
         <ActivityIndicator color={UI.akcent} />
@@ -258,10 +269,10 @@ function Main() {
       </View>
 
       <SafeAreaView edges={['bottom']} style={s.tabs}>
-        <TabButton label="🦎 Terárium" active={tab === 'terarium'} onPress={() => setTab('terarium')} />
-        <TabButton label={`📜 Úlohy${aktivnych ? ` (${aktivnych})` : ''}`} active={tab === 'ulohy'} onPress={() => setTab('ulohy')} />
- <TabButton label="🏅 Vitrína" active={tab === 'vitrina'} onPress={() => setTab('vitrina')} />
-        <TabButton label="⚙ Nastavenia" active={tab === 'nastavenia' || tab === 'galeria'} onPress={() => setTab('nastavenia')} />
+        <TabButton ikona="terarium" label="Terárium" active={tab === 'terarium'} onPress={() => setTab('terarium')} />
+        <TabButton ikona="ulohy" label={`Úlohy${aktivnych ? ` (${aktivnych})` : ''}`} active={tab === 'ulohy'} onPress={() => setTab('ulohy')} />
+        <TabButton ikona="vitrina" label="Vitrína" active={tab === 'vitrina'} onPress={() => setTab('vitrina')} />
+        <TabButton ikona="nastavenia" label="Nastavenia" active={tab === 'nastavenia' || tab === 'galeria'} onPress={() => setTab('nastavenia')} />
       </SafeAreaView>
 
       <UlohaForm
@@ -288,10 +299,12 @@ function Main() {
   );
 }
 
-function TabButton({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+function TabButton({ ikona, label, active, onPress }: { ikona: IkonaTabu; label: string; active: boolean; onPress: () => void }) {
+  const xml = useMemo(() => ikonaTabu(ikona, active), [ikona, active]);
   return (
-    <Pressable onPress={onPress} style={s.tab} accessibilityRole="tab" accessibilityState={{ selected: active }}>
-      <Text style={[s.tabText, active && { color: UI.akcent, fontWeight: '800' }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
+    <Pressable onPress={onPress} style={s.tab} accessibilityRole="tab" accessibilityLabel={label} accessibilityState={{ selected: active }}>
+      <SvgXml xml={xml} width={24} height={24} />
+      <Text style={[s.tabText, active && { color: UI.akcent, fontFamily: F.tucne }]} numberOfLines={1} adjustsFontSizeToFit>{label}</Text>
     </Pressable>
   );
 }
@@ -299,8 +312,8 @@ function TabButton({ label, active, onPress }: { label: string; active: boolean;
 const s = StyleSheet.create({
   screen: { flex: 1, backgroundColor: UI.pozadie },
   tabs: { flexDirection: 'row', backgroundColor: UI.karta, borderTopWidth: 2, borderTopColor: UI.olovo },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 14, paddingHorizontal: 2, minHeight: 48 },
-  tabText: { color: UI.textTichy, fontSize: 13, fontWeight: '600' },
+  tab: { flex: 1, alignItems: 'center', paddingTop: 8, paddingBottom: 6, paddingHorizontal: 2, minHeight: 56, gap: 3 },
+  tabText: { color: UI.textTichy, fontSize: 13, fontFamily: F.text },
   prekryv: { position: 'absolute', left: 0, right: 0, bottom: 16, alignItems: 'center', paddingHorizontal: 16 },
   prazdne: { backgroundColor: 'rgba(18,18,24,0.88)', borderRadius: 16, borderWidth: 2, borderColor: UI.olovo, padding: 16, alignSelf: 'stretch', marginTop: 10 },
   toast: { position: 'absolute', left: 12, right: 12, top: 12, backgroundColor: UI.karta, borderRadius: 14, borderWidth: 2, borderColor: UI.akcent, padding: 12 },

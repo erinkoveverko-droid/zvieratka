@@ -1,4 +1,5 @@
 // Fáza 4: spoločné kúsky UI v smere „Kostolná noc“ (tmavé olovo, sklíčka, jantárový akcent).
+import { F } from '../art/ui';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { smer, TVAR } from '../art/ui';
@@ -29,10 +30,11 @@ export function Tlacidlo({ text, onPress, druh = 'hlavne', style, disabled }: {
   );
 }
 
-export function Cip({ text, on, onPress }: { text: string; on: boolean; onPress: () => void }) {
+/** Čip je vizuálne 36 dp, dotyková plocha cez hitSlop 48 dp (Fáza 10, prístupnosť). `label` = pre čítačku pri ikonách (▶ ✓ ✕). */
+export function Cip({ text, on, onPress, label }: { text: string; on: boolean; onPress: () => void; label?: string }) {
   return (
-    <Pressable accessibilityRole="button" accessibilityState={{ selected: on }} onPress={onPress} style={[st.chip, on && { backgroundColor: UI.akcent }]}>
-      <Text style={[st.chipText, on && { color: UI.olovo, fontWeight: '700' }]}>{text}</Text>
+    <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityState={{ selected: on }} hitSlop={6} onPress={onPress} style={[st.chip, on && { backgroundColor: UI.akcent }]}>
+      <Text style={[st.chipText, on && { color: UI.olovo, fontFamily: F.tucne }]}>{text}</Text>
     </Pressable>
   );
 }
@@ -52,15 +54,15 @@ export function stavTeploty(u: Uloha, t: number) {
 
 export const st = StyleSheet.create({
   btn: { minHeight: TVAR.dotyk, borderRadius: TVAR.polomer, borderWidth: TVAR.olovo, borderColor: UI.olovo, paddingHorizontal: 16, alignItems: 'center', justifyContent: 'center' },
-  btnText: { fontSize: 16, fontWeight: '700' },
+  btnText: { fontSize: 16, fontFamily: F.tucne },
   chip: { paddingHorizontal: 12, paddingVertical: 8, minHeight: 36, borderRadius: 16, borderWidth: 1.5, borderColor: UI.olovo, backgroundColor: UI.karta, justifyContent: 'center' },
-  chipText: { color: UI.text, fontSize: 14 },
+  chipText: { color: UI.text, fontFamily: F.text, fontSize: 14 },
   karta: { backgroundColor: UI.karta, borderRadius: TVAR.polomer, borderWidth: TVAR.olovo, borderColor: UI.olovo, padding: 14 },
-  nadpis: { color: UI.text, fontSize: 22, fontWeight: '700' },
-  sekcia: { color: UI.textTichy, fontSize: 13, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase', marginTop: 18, marginBottom: 8 },
-  text: { color: UI.text, fontSize: 16 },
-  tichy: { color: UI.textTichy, fontSize: 14 },
-  input: { backgroundColor: UI.pozadie, color: UI.text, borderRadius: 12, borderWidth: 1.5, borderColor: UI.olovo, paddingHorizontal: 12, paddingVertical: 10, fontSize: 16 },
+  nadpis: { color: UI.text, fontSize: 22, fontFamily: F.nadpis },
+  sekcia: { color: UI.textTichy, fontSize: 13, fontFamily: F.tucne, letterSpacing: 1, textTransform: 'uppercase', marginTop: 18, marginBottom: 8 },
+  text: { color: UI.text, fontFamily: F.text, fontSize: 16 },
+  tichy: { color: UI.textTichy, fontFamily: F.text, fontSize: 14 },
+  input: { backgroundColor: UI.pozadie, color: UI.text, borderRadius: 12, borderWidth: 1.5, borderColor: UI.olovo, paddingHorizontal: 12, paddingVertical: 10, fontFamily: F.text, fontSize: 16 },
   riadok: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'flex-end' },
   sheet: { backgroundColor: UI.pozadie, borderTopLeftRadius: 22, borderTopRightRadius: 22, borderWidth: TVAR.olovo, borderColor: UI.olovo, maxHeight: '90%' },

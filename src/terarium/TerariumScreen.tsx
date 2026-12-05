@@ -4,6 +4,7 @@
 // Fáza 6: stará jašterica pri smrti padne na chrbát (krížiky), Erik ju prstom prenesie do jamy vpravo dole.
 // Fáza 7: dekorácie podľa pohody (kvitne / šedne a zarastá), počasie (Open-Meteo) → nálada, posun/zoom prstom, termokamera 🌡.
 // 🧪 = testovacie ovládače z Fázy 3 (čas, spánok, teplota, vek) + FPS + „Cvrček“ (testovací, nezapisuje sa).
+import { F } from '../art/ui';
 import { useEffect, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { AppState, PanResponder, PixelRatio, Platform, Pressable, StyleSheet, Text, View, type GestureResponderEvent, type LayoutChangeEvent } from 'react-native';
 import { Canvas, Picture, Skia, createPicture, type SkCanvas, type SkImage, type SkPicture } from '@shopify/react-native-skia';
@@ -695,7 +696,7 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
 
   return (
     <View style={s.wrap}>
-      <View ref={plochaView} style={s.plocha} onLayout={onLayout} accessibilityLabel="Terárium" {...pan.panHandlers}>
+      <View ref={plochaView} style={s.plocha} onLayout={onLayout} accessibilityLabel="Plocha terária" {...pan.panHandlers}>
         {rozmer && <Canvas style={StyleSheet.absoluteFill} pointerEvents="none">{pic && <Picture picture={pic} />}</Canvas>}
         {termo && (
         <View style={s.legenda} pointerEvents="none" accessibilityLabel={`Termokamera, stupnica ${TERMO_MIN} až ${TERMO_MAX} stupňov`}>
@@ -720,14 +721,14 @@ export default function TerariumScreen({ obyvatelia, rozvrh, vstalO, onTuk, onZj
           {zoznam.map((t, i) => <Text key={i} style={s.zoznam}>{t}</Text>)}
         </View>
       )}
-      <Pressable onPress={() => nastav({ test: !nast.test })} style={s.test} accessibilityLabel="Testovacie ovládače">
+      <Pressable onPress={() => nastav({ test: !nast.test })} style={s.test} hitSlop={4} accessibilityLabel="Testovacie ovládače">
         <Text style={{ fontSize: 16 }}>🧪</Text>
       </Pressable>
-      <Pressable onPress={() => setTermo((t) => !t)} style={[s.test, s.termoBtn, termo && s.termoBtnOn]} accessibilityLabel={termo ? 'Vypnúť termokameru' : 'Termokamera'} accessibilityRole="switch" accessibilityState={{ checked: termo }}>
+      <Pressable onPress={() => setTermo((t) => !t)} style={[s.test, s.termoBtn, termo && s.termoBtnOn]} hitSlop={4} accessibilityLabel={termo ? 'Vypnúť termokameru' : 'Termokamera'} accessibilityRole="switch" accessibilityState={{ checked: termo }}>
         <Text style={{ fontSize: 16 }}>🌡</Text>
       </Pressable>
       {zoom > 1.01 && (
-        <Pressable onPress={() => nastavKameru(KAMERA_0)} style={[s.test, s.zoomBtn]} accessibilityLabel="Celé terárium">
+        <Pressable onPress={() => nastavKameru(KAMERA_0)} style={[s.test, s.zoomBtn]} hitSlop={4} accessibilityLabel="Celé terárium">
           <Text style={s.zoomText}>{zoom.toFixed(1)}×</Text>
         </Pressable>
       )}
@@ -769,22 +770,22 @@ const s = StyleSheet.create({
   wrap: { flex: 1, backgroundColor: UI.pozadie, userSelect: 'none' },
   plocha: { flex: 1, overflow: 'hidden', backgroundColor: UI.terarium },
   badge: { position: 'absolute', top: 6, left: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4 },
-  badgeText: { color: '#fff', fontSize: 11, fontVariant: ['tabular-nums'] },
+  badgeText: { color: '#fff', fontFamily: F.text, fontSize: 11, fontVariant: ['tabular-nums'] },
   rada: { position: 'absolute', top: 54, left: 16, right: 16, alignItems: 'center' },
-  radaText: { color: UI.text, fontSize: 13, backgroundColor: 'rgba(18,18,24,0.78)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', textAlign: 'center' },
-  zoznam: { color: UI.textTichy, fontSize: 10 },
+  radaText: { color: UI.text, fontFamily: F.text, fontSize: 13, backgroundColor: 'rgba(18,18,24,0.78)', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 5, overflow: 'hidden', textAlign: 'center' },
+  zoznam: { color: UI.textTichy, fontFamily: F.text, fontSize: 10 },
   test: { position: 'absolute', top: 6, right: 6, width: 40, height: 40, borderRadius: 20, backgroundColor: 'rgba(0,0,0,0.45)', alignItems: 'center', justifyContent: 'center' },
   termoBtn: { right: 52 },
   termoBtnOn: { backgroundColor: 'rgba(222,62,48,0.85)' },
   zoomBtn: { right: 98, width: 48 },
-  zoomText: { color: '#fff', fontSize: 12, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  zoomText: { color: '#fff', fontSize: 12, fontFamily: F.tucne, fontVariant: ['tabular-nums'] },
   legenda: { position: 'absolute', left: 16, right: 16, bottom: 10, flexDirection: 'row', alignItems: 'center', gap: 6, backgroundColor: 'rgba(0,0,0,0.55)', borderRadius: 10, paddingHorizontal: 8, paddingVertical: 5 },
-  legendaText: { color: '#fff', fontSize: 11, fontVariant: ['tabular-nums'] },
+  legendaText: { color: '#fff', fontFamily: F.text, fontSize: 11, fontVariant: ['tabular-nums'] },
   pruh: { flex: 1, height: 8, flexDirection: 'row', borderRadius: 4, overflow: 'hidden' },
   panel: { backgroundColor: UI.karta, paddingVertical: 6, paddingHorizontal: 6, gap: 6 },
   riadok: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   chip: { paddingHorizontal: 9, paddingVertical: 6, borderRadius: 14, borderWidth: 1.5, borderColor: UI.olovo, backgroundColor: UI.pozadie },
   chipOn: { backgroundColor: UI.akcent },
-  chipText: { color: UI.text, fontSize: 12 },
-  chipTextOn: { color: UI.olovo, fontWeight: '700' },
+  chipText: { color: UI.text, fontFamily: F.text, fontSize: 12 },
+  chipTextOn: { color: UI.olovo, fontFamily: F.tucne },
 });

@@ -27,7 +27,7 @@ const { extname, join } = require('node:path');
   const v1 = { version: 1, pet: null, log: [], graveyard: [], tasks: ['A', 'B', 'C', 'D', 'E'].map((x) => ({ id: x, when: '', what: `Úloha ${x}`, category: 'skola', due: t + 86400000, createdAt: t, startedAt: t })) };
   await page.addInitScript((raw) => { if (!localStorage.getItem('zvieratka:v1')) localStorage.setItem('zvieratka:v1', raw); }, JSON.stringify(v1));
   await page.goto(`http://localhost:${port}/`);
-  await page.getByText('🦎 Terárium').first().click({ timeout: 20000 });
+  await page.getByRole('tab', { name: 'Terárium' }).first().click({ timeout: 20000 });
   await page.getByText('ťukni a zmizne').first().click({ timeout: 20000 });
   await page.getByText('🧪').first().click({ timeout: 20000 });
   await page.getByText('Deň', { exact: true }).click();
@@ -59,7 +59,7 @@ const { extname, join } = require('node:path');
   // zastav čas (spomal ≈ 0), vyber jaštericu mimo kôry a priblíž kolieskom priamo na ňu → potom ťuk na ňu
   await page.evaluate(() => { globalThis.__terarium.spomal = 0.0001; });
   await page.waitForTimeout(500);
-  const box = await page.getByLabel('Terárium').boundingBox();
+  const box = await page.getByLabel('Plocha terária').boundingBox();
   const ciel = await page.evaluate(() => {
     const l = globalThis.__terarium, m = l.mierka;
     const vid = l.zive.map((z) => ({ z, x: z.telo.px[4] * m, y: z.telo.py[4] * m })).filter((o) => o.x > 60 && o.x < 330 && o.y > 80 && o.y < 330)
@@ -78,7 +78,7 @@ const { extname, join } = require('node:path');
   await page.keyboard.press('Escape');
   // nastavenia: text počasia + zmena mesta
   await page.goto(`http://localhost:${port}/`);
-  await page.getByText('⚙ Nastavenia').first().click({ timeout: 20000 });
+  await page.getByRole('tab', { name: 'Nastavenia' }).first().click({ timeout: 20000 });
   await page.getByPlaceholder('Iné mesto…').fill('Kosice');
   await page.getByText('Nastaviť', { exact: true }).click();
   await page.waitForTimeout(1500);

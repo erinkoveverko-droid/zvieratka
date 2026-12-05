@@ -57,6 +57,13 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - [ ] **Batéria:** po dni s widgetom pozri Nastavenia telefónu → Batéria → Zvieratko (má byť zanedbateľné; widget nič nespúšťa okrem krátkeho prepočtu raz za hodinu).
 - [ ] **Vzhľad:** náhľad je v Nastaveniach a v `docs/faza9/widget.jpg`. Na ploche ho kreslí Android sám, písmo a okraje sa môžu mierne líšiť. Skús zväčšiť/zmenšiť (viac riadkov jašteríc).
 
+### Fáza 10
+- [ ] **Písma:** nadpisy a mená jašteríc sú Fraunces (serif), texty Atkinson Hyperlegible. Prejdi všetky obrazovky: diakritika (ľ, ť, ô, ä) v poriadku, nič nie je orezané? Náhľad `docs/faza10/obrazovky.jpg`.
+- [ ] **Ikony tabov:** namiesto emoji malé vitráže (jašterica, zvitok, medaila, rozeta). Aktívna svieti. Sú na mobile čitateľné?
+- [ ] **2 týždne reálneho používania** (to je „Hotovo, keď“ Fázy 10, automatizovať sa nedá). Používaj appku na skutočné úlohy. Potom Nastavenia → Štatistiky (test 2 týždne) → **📤 Poslať štatistiky na vyhodnotenie** → vlož text do četu. Porovná sa začaté / hotové / načas oproti starému zvieratku (v1) a navrhnú sa úpravy.
+- [ ] **Batéria finálne:** 10 min v Teráriu (cieľ ≤ ~2 %), a po dni s widgetom Nastavenia telefónu → Batéria → Zvieratko.
+- [ ] (Voliteľne) TalkBack: taby, čipy ▶ ✓ ✕ pri podúlohách a tlačidlá v teráriu majú hovoriť, čo robia.
+
 ## Voľby
 
 ### Fáza 1 – Smer celej appky
@@ -337,7 +344,7 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 ### Fáza 7 – Písma celej appky (odložené z Fázy 6)
 - **Odložené na Fázu 10 (leštenie).** Fáza 7 má v pláne prostredie, počasie, kameru a termokameru; písma menia každú obrazovku a patria k celkovému leštenu.
 - Spraviť teraz (Fraunces cez expo-font na nadpisy).
-- ✅ Odložené, aby Fáza 7 ostala v rozsahu plánu.
+- ✅ Odložené, aby Fáza 7 ostala v rozsahu plánu. → **Spravené vo Fáze 10** (pozri nižšie).
 
 ### Fáza 8 – Zvuky predvolene zapnuté?
 - **Zapnuté, aj okolie (cvrčky, šuchot, lampa) — potichu a riedko.**
@@ -374,3 +381,40 @@ Formát: **Fáza N – otázka** · možnosti · ✅ zvolené + prečo · čo zm
 - Obrázok celého terária (vykreslená scéna) — pekné, ale drahé na prepočet a v malej veľkosti nečitateľné.
 - ✅ Teplomery: plán hovorí „teplomer jašteríc + najbližšia úloha“ a najstudenejšia navrchu je to, čo treba riešiť. Malý 2×2 variant sa dá pridať ako druhý widget v `app.json`.
 
+
+### Fáza 10 – Písma celej appky
+- **Fraunces SemiBold na nadpisy a mená, Atkinson Hyperlegible (Regular + Bold) na všetok text, kurzíva Fraunces na príčinu smrti; pribalené v `assets/fonts`, načítané cez expo-font pri štarte.**
+- Fraunces len na nadpisy, text systémovým písmom (menej súborov, menej charakteru).
+- Len systémové písmo (pôvodný stav).
+- ✅ Prvá: presne voľba z Fázy 1. Vlastné písmo na Androide nevie syntetickú hrúbku, preto je každá hrúbka vlastná rodina (`F` v `src/art/ui.ts`). Iná voľba = zmeniť `F` (napr. `text: 'System'`).
+
+### Fáza 10 – Nula s lomkou
+- Atkinson Hyperlegible má **nulu s lomkou** (0 vyzerá trochu ako Ø, napr. „30 °C“, „5:00“). Je to zámer písma kvôli čitateľnosti (0 vs O).
+- **Nechať** · čísla iným písmom (systémové, alebo Fraunces) · celé iné textové písmo.
+- ✅ Nechať: Atkinson je zvolený práve kvôli čitateľnosti. Ak ťa lomka ruší, čísla (°C, časy, štatistiky) sa dajú prepnúť na iné písmo v štýloch s `fontVariant: ['tabular-nums']`.
+
+### Fáza 10 – Ikony tabov
+- **Vitrážové SVG ikony (olovený obrys, sklenená výplň; aktívna svieti, neaktívna tlmená)** + text pod ikonou.
+- Emoji ako doteraz (🦎 📜 🏅 ⚙).
+- Len text, bez ikon.
+- ✅ Vitráž: voľba „Olovené obrysy“ z Fázy 1 (emoji pôsobili AI-ovsky). Ikony v `src/art/ikony.ts`, ukážka v spodnom pruhu `docs/faza10/obrazovky.jpg`. Späť na emoji = `TabButton` v `App.tsx`.
+
+### Fáza 10 – Štatistiky na 2-týždňový test
+- **Nastavenia → karty „Posledných 14 dní“, „Terárium celé“, „Staré zvieratko (v1)“: začaté/vytvorené (%), hotové (aj za týždeň), načas (%), mŕtve, listy. Tlačidlo „📤 Poslať štatistiky“ = text cez systémové Zdieľať.** Hranica v1/terárium = deň migrácie; počíta sa z denníka udalostí (v1 udalosti sa pri migrácii preniesli).
+- Graf po dňoch (krajšie, ale za 2 týždne málo bodov).
+- Export celých dát (JSON) namiesto súhrnu.
+- ✅ Karty + text: na vyhodnotenie stačia čísla oproti v1 a text sa dá vložiť do četu. Hotové = jednorazové úlohy + podúlohy oblastí. Logika `src/logic/statistiky.ts`.
+
+### Fáza 10 – Prístupnosť (malé dotykové plochy)
+- **Čipy ostávajú vizuálne 36 dp, dotyková plocha sa rozšíri na 48 dp (hitSlop); ikonové tlačidlá (▶ ✓ ✕, 🧪, 🌡) majú popis pre čítačku; taby majú rolu „tab“.**
+- Zväčšiť čipy aj vizuálne na 48 dp (formuláre by boli o tretinu vyššie).
+- ✅ hitSlop: rovnaký vzhľad, ľahšie trafiť. Kontrasty textu na tmavom pozadí vyhovujú (tichý text ~6:1).
+
+### Fáza 10 – Testovacie ovládače 🧪 v appke
+- **Nechať 🧪 vpravo hore v Teráriu** (FPS, testovacia smrť, cvrček, deň/noc…) — treba na tvoje merania na mobile.
+- Schovať pred 2-týždňovým testom (napr. podržať prst na nadpise).
+- ✅ Nechať: bez nich nezmeriaš FPS a nevyskúšaš smrť/lov. Po teste sa dajú schovať.
+
+### Fáza 10 – Výkon (finálne meranie na webe v cloude, bez GPU)
+- Pokoj 10 FPS · 0,4 ms/snímok; prostredie deň/dážď/sneh/termo 26–30 FPS · 2,7–4,6 ms; lov 17–19 FPS · 2,1 ms; galéria Ø 37 ms na jaštericu (cieľ < 300).
+- Lov má na webe menej FPS, ale kreslenie trvá len ~2 ms → brzdí prehliadač v cloude, nie appka (verzia pred Fázou 10 mala rovnako ~15 FPS). Rozhodne mobil (tvoje meranie vyššie).

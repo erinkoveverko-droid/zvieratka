@@ -1,5 +1,6 @@
 // Fáza 2: debug galéria — 24 náhodných jašteríc, posuvníky teploty a veku.
 // Generuje sa po jednej (UI nezamrzne), meria sa čas generovania.
+import { F } from '../art/ui';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { Canvas, Picture, Skia, createPicture, type SkCanvas } from '@shopify/react-native-skia';
@@ -206,10 +207,10 @@ export default function GaleriaScreen() {
 
 const s = StyleSheet.create({
   obrazovka: { flex: 1, backgroundColor: UI.pozadie },
-  nadpis: { color: UI.text, fontSize: 22, fontWeight: '700', marginBottom: 4 },
-  text: { color: UI.text, fontSize: 15, marginTop: 2 },
-  drobne: { color: UI.textTichy, fontSize: 12 },
-  meno: { color: UI.text, fontSize: 16, fontWeight: '600', marginTop: 4 },
+  nadpis: { color: UI.text, fontSize: 22, fontFamily: F.nadpis, marginBottom: 4 },
+  text: { color: UI.text, fontFamily: F.text, fontSize: 15, marginTop: 2 },
+  drobne: { color: UI.textTichy, fontFamily: F.text, fontSize: 12 },
+  meno: { color: UI.text, fontSize: 16, fontFamily: F.nadpis, marginTop: 4 },
   mriezka: { flexDirection: 'row', flexWrap: 'wrap', gap: MEDZERA, marginTop: 12 },
   karta: { borderRadius: 14, borderWidth: 2, borderColor: UI.olovo, overflow: 'hidden', paddingHorizontal: 8, paddingBottom: 6 },
   kartaVybrana: { borderColor: UI.akcent },
@@ -218,10 +219,10 @@ const s = StyleSheet.create({
   crtaDraha: { flex: 1, height: 6, backgroundColor: UI.olovo, borderRadius: 3 },
   crtaVypln: { height: 6, backgroundColor: UI.akcent, borderRadius: 3 },
   posRiadok: { marginTop: 10 },
-  posNazov: { color: UI.text, fontSize: 14, marginBottom: 6 },
+  posNazov: { color: UI.text, fontFamily: F.text, fontSize: 14, marginBottom: 6 },
   posDraha: { height: 44, justifyContent: 'center' },
   posVypln: { position: 'absolute', left: 0, height: 6, backgroundColor: UI.akcent, borderRadius: 3 },
   posGulka: { position: 'absolute', width: 22, height: 22, borderRadius: 11, backgroundColor: UI.text, borderWidth: 2, borderColor: UI.olovo },
   tlacidlo: { marginTop: 10, alignSelf: 'flex-start', paddingHorizontal: 16, minHeight: 44, justifyContent: 'center', borderRadius: 14, borderWidth: 2, borderColor: UI.olovo, backgroundColor: UI.karta },
-  tlacidloText: { color: UI.text, fontSize: 15 },
+  tlacidloText: { color: UI.text, fontFamily: F.text, fontSize: 15 },
 });

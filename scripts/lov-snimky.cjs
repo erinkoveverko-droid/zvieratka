@@ -25,7 +25,7 @@ const { extname, join } = require('node:path');
   const v1 = { version: 1, pet: null, log: [], graveyard: [], tasks: ['A', 'B', 'C'].map((x) => ({ id: x, when: '', what: x, category: 'skola', due: t + 86400000, createdAt: t, startedAt: t })) };
   await page.addInitScript((raw) => { if (!localStorage.getItem('zvieratka:v1')) localStorage.setItem('zvieratka:v1', raw); }, JSON.stringify(v1));
   await page.goto(`http://localhost:${port}/`);
-  await page.getByText('🦎 Terárium').first().click({ timeout: 20000 });
+  await page.getByRole('tab', { name: 'Terárium' }).first().click({ timeout: 20000 });
   await page.getByText('ťukni a zmizne').first().click({ timeout: 20000 });
   await page.getByText('🧪').first().click({ timeout: 20000 });
   await page.getByText('Deň', { exact: true }).click();

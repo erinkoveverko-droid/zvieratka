@@ -1,4 +1,5 @@
 // Fáza 4: karta jašterice (ťuk v teráriu alebo v zozname): meno, rodný list, povaha, teplota, vek, úloha.
+import { F } from '../art/ui';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { DataV2, Hrob, Uloha } from '../model';
@@ -87,11 +88,11 @@ export function KartaJasterice({ uloha, hrob, data, now, onZavri, akcie }: {
                         </View>
                         {p.hotovo === undefined ? (
                           <>
-                            <Cip text="▶" on={false} onPress={() => { akcie.onZacni(uloha, p.id); zavri(); }} />
-                            <Cip text="✓" on={false} onPress={() => akcie.onHotovo(uloha, p.id)} />
+                            <Cip text="▶" label={`Začínam: ${p.co}`} on={false} onPress={() => { akcie.onZacni(uloha, p.id); zavri(); }} />
+                            <Cip text="✓" label={`Hotovo: ${p.co}`} on={false} onPress={() => akcie.onHotovo(uloha, p.id)} />
                           </>
                         ) : null}
-                        <Cip text="✕" on={false} onPress={() => akcie.onZmazPod(uloha, p.id)} />
+                        <Cip text="✕" label={`Zmazať podúlohu: ${p.co}`} on={false} onPress={() => akcie.onZmazPod(uloha, p.id)} />
                       </View>
                     ))}
                     <TextInput style={[st.input, { marginTop: 4 }]} value={novaPod} onChangeText={setNovaPod} placeholder="nová podúloha" placeholderTextColor={UI.textTichy} />
@@ -139,7 +140,7 @@ function Obsah({ u, data, now, genom }: { u: Uloha; data: DataV2; now: number; g
         <View style={{ marginTop: 12 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Text style={st.tichy}>Teplota</Text>
-            <Text style={[st.text, { color: farbaTeploty(t), fontWeight: '700' }]}>{stupne(t)} °C</Text>
+            <Text style={[st.text, { color: farbaTeploty(t), fontFamily: F.tucne }]}>{stupne(t)} °C</Text>
           </View>
           <View style={{ height: 10, borderRadius: 5, backgroundColor: UI.olovo, marginTop: 4, overflow: 'hidden' }}>
             <View style={{ width: `${Math.max(3, t * 100)}%`, height: '100%', backgroundColor: farbaTeploty(t) }} />

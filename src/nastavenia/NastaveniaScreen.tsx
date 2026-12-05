@@ -9,7 +9,8 @@ import type { DataV2 } from '../model';
 import type { Rozvrh } from '../logic/dennoc';
 import { MIN_LIST, aktivnaPauza } from '../logic/ulohy';
 import { Cip, Karta, Tlacidlo, UI, st } from '../ulohy/spolocne';
-import { Platform } from 'react-native';
+import { Platform, Share } from 'react-native';
+import { naTyzden, percento, statistiky } from '../logic/statistiky';
 import { riadkovPreVysku, stavWidgetu } from '../logic/widget';
 import { tik } from '../logic/ulohy';
 import { NahladWidgetu } from '../widget/NahladWidgetu';
@@ -56,7 +57,7 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
     onRozvrh(r);
   };
   const vsetky = (zdroj: number) => onRozvrh(data.rozvrh.map(() => ({ ...data.rozvrh[zdroj] })));
-  const pocet = (typ: string) => data.log.filter((e) => e.typ === typ).length;
+  const stat = statistiky(data, now);
 
   return (
     <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }} keyboardShouldPersistTaps="handled">
@@ -146,10 +147,27 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
         </>
       )}
 
-      <Text style={st.sekcia}>Štatistiky</Text>
-      <Text style={st.tichy}>
-        Hotové úlohy: {pocet('hotovo')} · podúlohy: {pocet('poduloha')} · začaté: {pocet('zacata')} · trofeje: {data.trofeje.length} · listy: {pocet('list')}
-      </Text>
+      <Text style={st.sekcia}>Štatistiky (test 2 týždne)</Text>
+      <Text style={[st.tichy, { marginBottom: 8 }]}>{stat.text.split('\n')[0]} Začaté / hotové / načas oproti starému zvieratku.</Text>
+      {stat.obdobia.map((o) => {
+        const pZ = percento(o.zacate, o.vytvorene);
+        const pN = percento(o.nacas, o.hotove);
+        return (
+          <Karta key={o.nazov} style={{ marginBottom: 8 }}>
+            <Text style={st.text}>{o.nazov} <Text style={st.tichy}>· {o.dni} d</Text></Text>
+            <View style={[st.riadok, { marginTop: 6, gap: 14 }]}>
+              <Cislo popis="začaté" hodnota={`${o.zacate}/${o.vytvorene}`} pod={pZ !== null ? `${pZ} %` : '–'} />
+              <Cislo popis="hotové" hodnota={String(o.hotove)} pod={`${f1(naTyzden(o.hotove, o))}/týž.`} />
+              <Cislo popis="načas" hodnota={String(o.nacas)} pod={pN !== null ? `${pN} %` : '–'} />
+              <Cislo popis="mŕtve" hodnota={String(o.mrtve)} pod={`listy ${o.listy}`} />
+            </View>
+          </Karta>
+        );
+      })}
+      <Text style={st.tichy}>Trofeje: {data.trofeje.length}</Text>
+      <Tlacidlo druh="tiche" text="📤 Poslať štatistiky na vyhodnotenie" style={{ marginTop: 8 }} onPress={() => {
+        Share.share({ message: stat.text }).catch(() => {});
+      }} />
       {data.v1 && (
         <Text style={[st.tichy, { marginTop: 4 }]}>
           Z v1 prenesené {new Date(data.v1.migrovane).toLocaleDateString('sk-SK')}: {data.v1.hotoveUlohy.length} hotových úloh v archíve, záloha v1 uložená.
@@ -174,5 +192,17 @@ export function NastaveniaScreen({ data, now, onRozvrh, onPauza, onKoniecPauzy, 
       <Text style={st.sekcia}>Vývoj</Text>
       <Tlacidlo druh="tiche" text="🎨 Galéria jašteríc" onPress={onGaleria} />
     </ScrollView>
+  );
+}
+
+const f1 = (x: number) => (Math.round(x * 10) / 10).toString().replace('.', ',');
+
+function Cislo({ popis, hodnota, pod }: { popis: string; hodnota: string; pod: string }) {
+  return (
+    <View style={{ minWidth: 64 }} accessible accessibilityLabel={`${popis} ${hodnota}, ${pod}`}>
+      <Text style={[st.tichy, { fontSize: 13 }]}>{popis}</Text>
+      <Text style={[st.text, { fontSize: 20, fontVariant: ['tabular-nums'] }]}>{hodnota}</Text>
+      <Text style={[st.tichy, { fontSize: 13 }]}>{pod}</Text>
+    </View>
   );
 }

@@ -14,6 +14,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `scripts/smrt-snimky.cjs` — Playwright: mŕtva na chrbte, 🧪 Smrť (prevrátenie), ťahanie do jamy + pochovanie (localStorage), Vitrína, detail trofeje, Uložiť PNG, Cintorín → `docs/faza6/smrt.jpg` (`npm run web:smrt`)
 - `scripts/lov-snimky.cjs` — Playwright: 🧪 + Cvrček ×6, výrezy fáz lovu (spomalený výpad/jazyk), trvania lovov 5–30 s → `docs/faza5/lov.jpg` (`npm run web:lov`)
 - `scripts/prostredie-snimky.cjs` — Playwright: darí sa/nedarí sa, jasno/dážď/sneh (Open-Meteo podvrhnuté), termokamera deň/noc, zoom kolieskom + ťuk → karta, Nastavenia počasie, FPS ≥ 27 → `docs/faza7/prostredie.jpg` (`npm run web:prostredie`)
+- `scripts/obrazovky.cjs` — Playwright: všetky obrazovky (Terárium, Úlohy, karta, nová úloha, Začínam, Vitrína, Cintorín, Nastavenia, štatistiky, Galéria) + kontrola písiem → `docs/faza10/obrazovky.jpg` (`npm run web:obrazovky`)
 - `scripts/zvuky.ts` — vypáli syntézu do `assets/sounds/*.wav` (`npm run zvuky`)
 - `scripts/zvuky-snimky.cjs` — Playwright: ťuk = sklo, cvrčky + lov (cvrlik/šuchot/jazyk), vypínač v Nastaveniach, WAV načítané → `docs/faza8/zvuky.jpg` (`npm run web:zvuky`)
 - `scripts/widget-data.ts`, `scripts/widget-snimky.cjs` — Playwright: náhľad widgetu (deň/zle/prázdne) → `docs/faza9/widget.jpg` + `assets/widget-nahlad.png` (`npm run web:widget`)
@@ -42,6 +43,7 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `logic/zvuky.ts` — nastavenie zvukov (zapnuté/okolie, `PREDVOLENE_ZVUKY`), `HLASITOST`, `ODSTUP`, `makeStrazca` (odstupy, max 3/s), `dalsieCvrliknutie`
 - `zvuk/synteza.ts` — syntéza zvukov (cvrček, šuchot, jazyk, lampa, sklo, liahnutie, trofej) + `wav()`
 - `zvuk/prehravac.ts` — expo-audio: `zahraj(zvuk)`, `nacitajZvuky`/`ulozZvuky` (`zvieratka:zvuky`), `__zvuky` záznam pre Playwright
+- `logic/statistiky.ts` — Fáza 10: `statistiky(data, now)` → obdobia (posledných 14 dní / terárium celé / v1) začaté-hotové-načas + text na zdieľanie
 - `logic/widget.ts` — Fáza 9: `stavWidgetu` (riadky od najstudenejšej, najbližšia úloha, hláška), `teplomerSvg` (vitrážový teplomer), `riadkovPreVysku`, `OBNOVA_MS`
 - `widget/TerariumWidget.tsx` — widget z FlexWidget/TextWidget/SvgWidget, ťuk = OPEN_APP
 - `widget/obnova.tsx` — `widgetTaskHandler` (Android volá bez appky, dáta len číta), `obnovWidget` (z `commit`, debounce 1,5 s), `pridajNaPlochu`
@@ -69,7 +71,8 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `art/palettes.ts` — 21 paliet skla (reálne/vymyslené), `skloPri(farba, teplota, vek)`
 - `art/color.ts` — hex, mix, kontrast, sýtosť, šedá
 - `art/termo.ts` — termokamera: paleta „železo“ 12–40 °C (`termoRgb`, `termoFarba`), teploty scény, jašterica jadro/povrch
-- `art/ui.ts` — smer UI „Kostolná noc“ (+ alternatívy), tvary, písmo
+- `art/ui.ts` — smer UI „Kostolná noc“ (+ alternatívy), tvary, písmo; `F` = rodiny písma (Fraunces/Atkinson)
+- `art/ikony.ts` — Fáza 10: vitrážové SVG ikony tabov (`ikonaTabu`)
 - `ulohy/UlohyScreen.tsx` — zoznam úloh (jašterica, °C, termín, ▶), trofeje
 - `ulohy/UlohaForm.tsx` — nová úloha (jednorazová/oblasť), `VyberTerminu`
 - `ulohy/KartaJasterice.tsx` — karta: meno, hláška, teplota, vek, rodný list, povaha, podúlohy, zrušenie; hrob → Pochovať
@@ -77,11 +80,12 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `ulohy/spolocne.tsx` — Tlacidlo, Cip, Karta, štýly „Kostolná noc“
 - `nastavenia/NastaveniaScreen.tsx` — zvuky (Fáza 8), widget (náhľad + Pridať na plochu), spánok po dňoch, dovolenka/choroba, list odpustenia, štatistiky, Galéria
 - `vitrina/VitrinaScreen.tsx` — tab „🏅 Vitrína“: Trofeje (mriežka, detail so svetelným pásom, Uložiť obrázok) / Cintorín (náhrobky s epitafom); `VitrinaHost(.web).tsx` načíta Skiu; `ulozObrazok(.web).ts` = PNG → Zdieľať / stiahnuť
-- `assets/fonts/` — Fraunces SemiBold + Italic (OFL) pre trofej
+- `assets/fonts/` — Fraunces SemiBold + Italic, Atkinson Hyperlegible Regular + Bold (OFL); appka cez expo-font (`App.tsx`), trofej cez Skiu
 
 ## tests/
 - `smrt.test.ts` — prevrátenie plynulé, póza na chrbte, jama a ťahanie, pochovanie, cintorín/epitaf, najväčší úspech, dátumy, Voronoi bez dier
 - `prostredie.test.ts` — pohoda, prostredie, Open-Meteo parsovanie a nálada, kamera (zoom/posun/pinch/hranice), termo paleta, dekorácie mimo prekážok
+- `statistiky.test.ts` — obdobia, hranica v1 (migrácia), načas %, za týždeň, text
 - `widget.test.ts` — widget = teploty appky, poradie, mŕtva, najbližšia úloha/meškanie, výška → riadky, teplomer SVG, obnova 1 h bez časovačov
 - `zvuky.test.ts` — syntéza (deterministická, špička, bez cvaknutí, výšky), WAV = assets, vypínač/okolie, strážca, riedke cvrčky
 - `lov.test.ts` — lov 5–30 s, všetky fázy, nikdy sa nezasekne (8 terárií, deň/noc), krádeže, studená neloví, cvrček v skle, odchod
@@ -93,6 +97,8 @@ Aktualizuj pri každej fáze, keď pribudne alebo zmizne súbor. Jeden riadok na
 - `creature.test.ts` — genóm, kostra, vzory, sklo, rýchlosť generovania
 
 ## docs/
+- `faza10/obrazovky.jpg` — všetky obrazovky s novými písmami a ikonami tabov
+- `reporty/` — záverečný súhrn autopilota
 - `faza9/widget.jpg` — náhľad widgetu: bežný deň, zle (mŕtva + meškanie), prázdne
 - `faza8/zvuky.jpg` — terárium so záznamom zvukov, Nastavenia → Zvuky, priebehy všetkých WAV
 - `faza7/prostredie.jpg` — darí sa/nedarí sa, dážď, sneh, termokamera deň/noc, zoom, karta v zoome

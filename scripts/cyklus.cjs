@@ -2,6 +2,7 @@
 // v1 dáta v localStorage → migrácia → nová úloha (vajíčko) → ▶ Začínam (liahnutie) → Hotovo (trofej).
 // Overí aj, že v1 kľúč ostal nedotknutý a vznikla záloha. Výstup: zložený screenshot docs/faza4/cyklus.jpg
 // Použitie: node scripts/cyklus.cjs [výstup.jpg]  (najprv npm run web:export)
+const TAB = { '🦎 Terárium': 'Terárium', '📜 Úlohy': 'Úlohy', '🏅 Vitrína': 'Vitrína', '⚙ Nastavenia': 'Nastavenia' }; // Fáza 10: taby majú ikony, nie emoji
 const { chromium } = require('playwright');
 const { createServer } = require('node:http');
 const { readFile, mkdir } = require('node:fs/promises');
@@ -46,7 +47,7 @@ const RAW = JSON.stringify(V1);
   const shots = [];
   const snimka = async (popis) => shots.push({ popis, b64: (await page.screenshot({ type: 'jpeg', quality: 70 })).toString('base64') });
   const over = (ok, co) => { if (!ok) chyby.push(co); };
-  const klik = (t, exact = false) => page.getByText(t, { exact }).first().click({ timeout: 20000 });
+  const klik = (t, exact = false) => (TAB[t] ? page.getByRole('tab', { name: TAB[t] }) : page.getByText(t, { exact })).first().click({ timeout: 20000 });
 
   // 1. migrácia
   await page.getByText('Dáta z v1 som preniesol', { exact: false }).waitFor({ timeout: 30000 });

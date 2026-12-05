@@ -1,5 +1,6 @@
 // Vizuálny test: statický server nad dist/, otvorí appku, prepne na tab, urobí screenshot.
 // Použitie: node scripts/web-screenshot.cjs [klik>klik>…] [výstup.png] [testID] (VYSKA=px pre vysoký screenshot)
+const TAB = { '🦎 Terárium': 'Terárium', '📜 Úlohy': 'Úlohy', '🏅 Vitrína': 'Vitrína', '⚙ Nastavenia': 'Nastavenia' }; // Fáza 10: taby majú ikony, nie emoji
 const { chromium } = require('playwright');
 const { createServer } = require('node:http');
 const { readFile } = require('node:fs/promises');
@@ -28,7 +29,7 @@ page.on('pageerror', (e) => errors.push(String(e)));
   // Fáza 7: počasie (Open-Meteo) je z cloudu blokované → prázdna odpoveď, nech v konzole nie je sieťová chyba
   await page.route(/open-meteo\.com/, (r) => r.fulfill({ contentType: 'application/json', body: '{}' }));
 await page.goto(`http://localhost:${port}/`);
-for (const k of kliky) { await page.getByText(k).first().click({ timeout: 20000 }); await page.waitForTimeout(300); }
+for (const k of kliky) { await (TAB[k] ? page.getByRole('tab', { name: TAB[k] }) : page.getByText(k)).first().click({ timeout: 20000 }); await page.waitForTimeout(300); }
 await page.waitForTimeout(4000);
 if (process.env.CAKAJ) await page.getByText(process.env.CAKAJ).first().waitFor({ timeout: 60000 }).catch(() => {});
 const fps = await page.getByTestId(testId).textContent().catch(() => null);
